@@ -1,10 +1,15 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, MapPin } from 'lucide-react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ArrowRight, ArrowUpRight, ChevronRight, MapPin } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
+import { HeroLocker3D } from '../components/HeroLocker3D'
 import { projects } from '../data/projects'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const solutions = [
   {
@@ -42,6 +47,176 @@ const solutions = [
 ]
 
 export function HomePage() {
+  const stageRef = useRef(null)
+  const heroLayerRef = useRef(null)
+  const heroTextRef = useRef(null)
+  const section2Ref = useRef(null)
+  const lockerRef = useRef(null)
+  const [webglUnavailable, setWebglUnavailable] = useState(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  )
+
+  const handleWebGLFail = useCallback(() => {
+    setWebglUnavailable(true)
+  }, [])
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = (e) => setPrefersReducedMotion(e.matches)
+    motionQuery.addEventListener?.('change', onChange)
+    return () => motionQuery.removeEventListener?.('change', onChange)
+  }, [])
+
+  const isPinnedMode = !webglUnavailable && !prefersReducedMotion
+
+  useEffect(() => {
+    if (!isPinnedMode) return
+    const stageEl = stageRef.current
+    const heroLayerEl = heroLayerRef.current
+    const textEl = heroTextRef.current
+    const sec2El = section2Ref.current
+    if (!stageEl || !heroLayerEl || !textEl || !sec2El) return
+
+    const headItems = sec2El.querySelectorAll('[data-sec2-head]')
+    const cardItems = sec2El.querySelectorAll('[data-sec2-card]')
+    const allSec2Items = sec2El.querySelectorAll('[data-sec2-head], [data-sec2-card]')
+
+    const mm = gsap.matchMedia()
+
+    // Desktop (>= 768px): single pinned stage containing BOTH Hero and Section 2
+    mm.add('(min-width: 768px)', () => {
+      gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
+      gsap.set(textEl, { opacity: 1, y: 0 })
+      gsap.set(allSec2Items, { opacity: 0, y: 24 })
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: stageEl,
+          start: 'top 76px',
+          end: '+=180%',
+          pin: true,
+          scrub: 1,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const p = self.progress
+            lockerRef.current?.setScrollProgress(p)
+            // Keep hero links clickable only at start; hand pointer events to section 2 as hero fades
+            heroLayerEl.style.pointerEvents = p < 0.25 ? 'auto' : 'none'
+          },
+          onLeaveBack: () => {
+            lockerRef.current?.setScrollProgress(0)
+            heroLayerEl.style.pointerEvents = 'auto'
+          },
+        },
+      })
+
+      // 0.00-0.25: hero text fades and rises slightly
+      tl.to(
+        textEl,
+        { opacity: 0, y: -36, ease: 'power2.out', duration: 0.25 },
+        0
+      )
+
+      // 0.72-0.88: crossfade hero canvas/gradient straight into Section 2 (no blank white screen)
+      tl.to(
+        heroLayerEl,
+        { opacity: 0, ease: 'power1.inOut', duration: 0.16 },
+        0.72
+      )
+
+      // 0.72-0.86: heading & copy rise in so they are already clearly visible at ~80%
+      tl.to(
+        headItems,
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12, stagger: 0.025 },
+        0.7
+      )
+
+      // 0.80-1.00: partnership cards stagger in and finish right as the pin releases at 100%
+      tl.to(
+        cardItems,
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.06 },
+        0.8
+      )
+
+      // Exact timeline span 0..1
+      tl.to({}, { duration: 0 }, 1)
+
+      return () => {
+        tl.kill()
+        lockerRef.current?.setScrollProgress(0)
+        gsap.set([heroLayerEl, textEl, allSec2Items], {
+          clearProps: 'opacity,transform,pointerEvents',
+        })
+      }
+    })
+
+    // Mobile (< 768px): shortened 120vh pin — door opens & crossfades straight into Section 2
+    mm.add('(max-width: 767px)', () => {
+      gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
+      gsap.set(textEl, { opacity: 1, y: 0 })
+      gsap.set(allSec2Items, { opacity: 0, y: 20 })
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: stageEl,
+          start: 'top 76px',
+          end: '+=120%',
+          pin: true,
+          scrub: 1,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const p = self.progress
+            lockerRef.current?.setScrollProgress(p)
+            heroLayerEl.style.pointerEvents = p < 0.25 ? 'auto' : 'none'
+          },
+          onLeaveBack: () => {
+            lockerRef.current?.setScrollProgress(0)
+            heroLayerEl.style.pointerEvents = 'auto'
+          },
+        },
+      })
+
+      tl.to(
+        textEl,
+        { opacity: 0, y: -24, ease: 'power2.out', duration: 0.35 },
+        0.15
+      )
+      tl.to(
+        heroLayerEl,
+        { opacity: 0, ease: 'power1.inOut', duration: 0.28 },
+        0.55
+      )
+      tl.to(
+        headItems,
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.2, stagger: 0.04 },
+        0.58
+      )
+      tl.to(
+        cardItems,
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.2, stagger: 0.06 },
+        0.74
+      )
+      tl.to({}, { duration: 0 }, 1)
+
+      return () => {
+        tl.kill()
+        lockerRef.current?.setScrollProgress(0)
+        gsap.set([heroLayerEl, textEl, allSec2Items], {
+          clearProps: 'opacity,transform,pointerEvents',
+        })
+      }
+    })
+
+    return () => {
+      mm.revert()
+    }
+  }, [isPinnedMode])
+
   return (
     <Layout>
       <SeoHead
@@ -49,170 +224,174 @@ export function HomePage() {
         description="ANUADI TECHNOLOGIES LLP — Smart Digital Locker Solutions for Modern Workplaces. Enterprise business and implementation partner collaborating with VECOS."
       />
 
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-white">
-        <div className="relative min-h-[460px] lg:h-[490px] xl:h-[520px] w-full flex flex-col lg:block">
-          {/* Right-side smart digital locker photograph */}
-          <div className="relative order-2 h-[290px] w-full sm:h-[340px] lg:order-none lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-[60%] bg-[#E9EEF3]">
-            <img
-              src="/images/hero-locker.jpg"
-              alt="Modern white smart digital locker bank with dark touchscreen console inside a bright corporate office corridor"
-              className="h-full w-full object-cover object-right lg:object-[76%_center]"
-            />
-          </div>
-
-          {/* Crisp diagonal gold edge backing (desktop only) */}
-          <div
-            aria-hidden="true"
-            className="hidden lg:block lg:absolute lg:inset-y-0 lg:left-0 lg:w-[55.6%] bg-[#C99A2E] hero-gold-edge z-10"
-          />
-
-          {/* Solid Deep Electric Blue left panel */}
-          <div className="relative order-1 w-full bg-[#0056A6] lg:order-none lg:absolute lg:inset-y-0 lg:left-0 lg:w-[55%] hero-blue-panel z-20 flex items-center">
-            <div className="w-full px-6 py-12 sm:px-10 md:py-16 lg:pl-[max(3rem,calc((100vw-1320px)/2+3rem))] lg:pr-20">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="max-w-[640px]"
-              >
-                <h1 className="font-display text-[2.2rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-white sm:text-[2.7rem] lg:text-[2.85rem] xl:text-[3.15rem]">
-                  Smart Digital
-                  <br />
-                  Locker Solutions
-                  <br />
-                  <span className="sm:whitespace-nowrap">
-                    for Modern Workplaces<span className="text-[#D4A42B]">.</span>
-                  </span>
-                </h1>
-
-                <p className="mt-5 max-w-[460px] text-[0.98rem] leading-[1.6] text-white/90 sm:text-[1.02rem]">
-                  Designing, deploying and managing intelligent locker systems for enterprises
-                  across India and beyond.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                  <Link
-                    to="/projects"
-                    className="inline-flex items-center justify-center gap-2 rounded-[3px] bg-white px-6 py-3 font-display text-[0.875rem] font-bold text-[#0056A6] transition-colors duration-200 hover:bg-[#EAF4FC]"
-                  >
-                    <span>Explore Our Projects</span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-                  </Link>
-                  <Link
-                    to="/contact"
-                    className="inline-flex items-center justify-center rounded-[3px] border border-white/80 bg-transparent px-6 py-3 font-display text-[0.875rem] font-semibold text-white transition-colors duration-200 hover:bg-white/10"
-                  >
-                    Get in Touch
-                  </Link>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. ABOUT ANUADI & OUR PARTNERSHIP */}
-      <section className="bg-white border-b border-[#DCE5EE]">
-        <div className="site-container py-20 md:py-24">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
-            {/* Editorial Overview */}
-            <div className="lg:col-span-6">
-              <p className="eyebrow">About Anuadi &amp; Our Partnership</p>
-              <h2 className="mt-3 font-display text-[2rem] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#112233] sm:text-[2.4rem]">
-                Enterprise Delivery Backed by Proven Technology
-                <span className="text-[#D4A42B]">.</span>
-              </h2>
-              <p className="mt-5 text-[1rem] leading-[1.72] text-[#3E5163]">
-                <strong>ANUADI TECHNOLOGIES LLP</strong> is an enterprise digital locker solutions
-                and implementation partner serving corporate workplaces across India and Southeast
-                Asia.
-              </p>
-              <p className="mt-4 text-[0.96rem] leading-[1.72] text-[#4A5B6B]">
-                We work in collaboration with{' '}
-                <a
-                  href="https://www.vecos.com/en/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#0056A6] underline decoration-[#C99A2E] underline-offset-4 transition-colors hover:text-[#004382]"
+      {/* PINNED STAGE: Section 2 sits directly behind Hero when pinned; stacks normally otherwise */}
+      <div
+        ref={stageRef}
+        className={`relative bg-[#FFFFFF] border-b border-[#DCE5EE] overflow-hidden ${
+          isPinnedMode ? 'min-h-[calc(100vh-76px)]' : 'flex flex-col-reverse'
+        }`}
+      >
+        {/* 2. ABOUT ANUADI & OUR PARTNERSHIP (normal-flow base layer — no jump when pin releases) */}
+        <section
+          ref={section2Ref}
+          className="relative z-10 flex min-h-[calc(100vh-76px)] items-start bg-[#FFFFFF] py-10 md:items-center md:py-14 lg:py-16"
+        >
+          <div className="site-container w-full">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
+              {/* Editorial Overview */}
+              <div className="lg:col-span-6">
+                <p data-sec2-head className="eyebrow">About Anuadi &amp; Our Partnership</p>
+                <h2
+                  data-sec2-head
+                  className="mt-3 font-display text-[1.9rem] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#112233] sm:text-[2.25rem] lg:text-[2.4rem]"
                 >
-                  VECOS
-                </a>
-                , which serves as the smart locker technology supplier for our enterprise
-                engagements.
-              </p>
-              <div className="mt-7">
-                <Link to="/about" className="brand-link">
-                  <span>More About Us</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-                </Link>
-              </div>
-            </div>
-
-            {/* Distinct Partnership Role Panel */}
-            <div className="lg:col-span-6">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {/* ANUADI Role */}
-                <div className="flex flex-col border border-[#DCE5EE] border-t-4 border-t-[#0056A6] bg-[#F5F8FB] p-7">
-                  <div className="flex h-12 items-center">
-                    <BrandLogo className="h-11 w-auto" />
-                  </div>
-                  <div className="mt-6 pt-5 border-t border-[#DCE5EE] flex-1">
-                    <p className="font-display text-[0.72rem] font-bold tracking-[0.1em] uppercase text-[#0056A6]">
-                      ANUADI TECHNOLOGIES LLP
-                    </p>
-                    <h3 className="mt-2 font-display text-[1.12rem] font-bold leading-snug text-[#112233]">
-                      Business and Implementation Partner
-                    </h3>
-                    <p className="mt-2 text-[0.875rem] leading-relaxed text-[#4A5B6B]">
-                      Client engagement, deployment coordination, and workplace implementation
-                      across enterprise sites.
-                    </p>
-                  </div>
-                </div>
-
-                {/* VECOS Role */}
-                <div className="flex flex-col border border-[#DCE5EE] border-t-4 border-t-[#C99A2E] bg-white p-7">
+                  Enterprise Delivery Backed by Proven Technology
+                  <span className="text-[#D4A42B]">.</span>
+                </h2>
+                <p data-sec2-head className="mt-4 text-[0.98rem] leading-[1.68] text-[#3E5163]">
+                  <strong>ANUADI TECHNOLOGIES LLP</strong> is an enterprise digital locker solutions
+                  and implementation partner serving corporate workplaces across India and Southeast
+                  Asia.
+                </p>
+                <p data-sec2-head className="mt-3.5 text-[0.95rem] leading-[1.68] text-[#4A5B6B]">
+                  We work in collaboration with{' '}
                   <a
                     href="https://www.vecos.com/en/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Visit official VECOS website"
-                    className="flex h-12 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0056A6]"
+                    className="font-semibold text-[#0056A6] underline decoration-[#C99A2E] underline-offset-4 transition-colors hover:text-[#004382]"
                   >
-                    <img
-                      src="/images/vecos-logo.svg"
-                      alt="VECOS logo"
-                      className="h-7 w-auto max-w-[148px] object-contain"
-                    />
+                    VECOS
                   </a>
-                  <div className="mt-6 pt-5 border-t border-[#DCE5EE] flex-1 flex flex-col">
-                    <p className="font-display text-[0.72rem] font-bold tracking-[0.1em] uppercase text-[#C99A2E]">
-                      VECOS
-                    </p>
-                    <h3 className="mt-2 font-display text-[1.12rem] font-bold leading-snug text-[#112233]">
-                      Smart Locker Technology Supplier
-                    </h3>
-                    <p className="mt-2 text-[0.875rem] leading-relaxed text-[#4A5B6B] flex-1">
-                      Supplies the smart locker technology platform supporting enterprise
-                      installations.
-                    </p>
+                  , which serves as the smart locker technology supplier for our enterprise
+                  engagements.
+                </p>
+                <div data-sec2-head className="mt-6">
+                  <Link to="/about" className="brand-link">
+                    <span>More About Us</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Distinct Partnership Role Panel */}
+              <div className="lg:col-span-6">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+                  {/* ANUADI Role */}
+                  <div
+                    data-sec2-card
+                    className="flex flex-col border border-[#DCE5EE] border-t-4 border-t-[#0056A6] bg-[#F5F8FB] p-6 lg:p-7"
+                  >
+                    <div className="flex h-11 items-center">
+                      <BrandLogo className="h-10 w-auto" />
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-[#DCE5EE] flex-1">
+                      <p className="font-display text-[0.72rem] font-bold tracking-[0.1em] uppercase text-[#0056A6]">
+                        ANUADI TECHNOLOGIES LLP
+                      </p>
+                      <h3 className="mt-2 font-display text-[1.1rem] font-bold leading-snug text-[#112233]">
+                        Business and Implementation Partner
+                      </h3>
+                      <p className="mt-2 text-[0.875rem] leading-relaxed text-[#4A5B6B]">
+                        Client engagement, deployment coordination, and workplace implementation
+                        across enterprise sites.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* VECOS Role */}
+                  <div
+                    data-sec2-card
+                    className="flex flex-col border border-[#DCE5EE] border-t-4 border-t-[#C99A2E] bg-white p-6 lg:p-7"
+                  >
                     <a
                       href="https://www.vecos.com/en/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 font-display text-[0.82rem] font-semibold text-[#0056A6] transition-colors hover:text-[#004382]"
+                      aria-label="Visit official VECOS website"
+                      className="flex h-11 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0056A6]"
                     >
-                      <span>Visit vecos.com</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      <img
+                        src="/images/vecos-logo.svg"
+                        alt="VECOS logo"
+                        className="h-7 w-auto max-w-[148px] object-contain"
+                      />
                     </a>
+                    <div className="mt-5 pt-4 border-t border-[#DCE5EE] flex-1 flex flex-col">
+                      <p className="font-display text-[0.72rem] font-bold tracking-[0.1em] uppercase text-[#C99A2E]">
+                        VECOS
+                      </p>
+                      <h3 className="mt-2 font-display text-[1.1rem] font-bold leading-snug text-[#112233]">
+                        Smart Locker Technology Supplier
+                      </h3>
+                      <p className="mt-2 text-[0.875rem] leading-relaxed text-[#4A5B6B] flex-1">
+                        Supplies the smart locker technology platform supporting enterprise
+                        installations.
+                      </p>
+                      <a
+                        href="https://www.vecos.com/en/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-1.5 font-display text-[0.82rem] font-semibold text-[#0056A6] transition-colors hover:text-[#004382]"
+                      >
+                        <span>Visit vecos.com</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* 1. HERO SECTION (stacked directly over Section 2 in pinned mode; above it normally) */}
+        <section
+          ref={heroLayerRef}
+          className={`flex items-center overflow-hidden ${
+            isPinnedMode
+              ? 'absolute inset-0 z-20'
+              : 'relative z-20 min-h-[calc(100vh-76px)]'
+          }`}
+          style={{ background: 'linear-gradient(to right, #FFFFFF, #BED7F4)' }}
+        >
+          <HeroLocker3D ref={lockerRef} onWebGLFail={handleWebGLFail} />
+
+          <div className="relative z-20 mx-auto w-full max-w-[1200px] px-6 py-12 md:px-10 md:py-16">
+            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
+              {/* Left Column: Heading & CTAs */}
+              <div ref={heroTextRef} className="flex flex-col justify-center">
+                <h1 className="font-display text-[2.45rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#102A4C] sm:text-[3rem] lg:text-[3.55rem] xl:text-[3.85rem]">
+                  Experts in
+                  <br />
+                  Digital Locker
+                  <br />
+                  Solutions<span className="text-[#C99B2D]">.</span>
+                </h1>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3.5 md:mt-10">
+                  <Link
+                    to="/projects"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[5px] bg-[#102A4C] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66]"
+                  >
+                    <span>Explore Our Projects</span>
+                    <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+                  </Link>
+                  <Link
+                    to="/contact"
+                    className="inline-flex items-center justify-center rounded-[5px] border-[1.5px] border-[#102A4C] bg-transparent px-6 py-3 font-display text-[0.9rem] font-bold text-[#102A4C] transition-colors duration-200 hover:bg-[#102A4C]/5"
+                  >
+                    Get in Touch
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right column spacer preserving symmetric layout above 3D canvas */}
+              <div aria-hidden="true" className="h-[310px] md:h-[440px]" />
+            </div>
+          </div>
+        </section>
+      </div>
 
       {/* 3. OUR SOLUTIONS */}
       <section className="bg-[#F5F8FB] border-b border-[#DCE5EE]">

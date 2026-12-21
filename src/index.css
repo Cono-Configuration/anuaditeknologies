@@ -83,16 +83,8 @@
   color: #0056a6;
 }
 
-/* Clean sharp hero diagonal clip on desktop */
+/* Clean sharp CTA diagonal clip on desktop */
 @media (min-width: 1024px) {
-  .hero-blue-panel {
-    clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
-  }
-
-  .hero-gold-edge {
-    clip-path: polygon(0 0, 100% 0, 86.7% 100%, 0 100%);
-  }
-
   .cta-blue-panel {
     clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
   }
