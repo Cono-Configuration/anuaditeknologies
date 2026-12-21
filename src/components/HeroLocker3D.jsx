@@ -861,7 +861,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     contactShadowMesh.position.set(0, floorY, 0)
     scene.add(contactShadowMesh)
 
-    // Compute resting pose so desktop stays unchanged and mobile fits locker at ~70% screen width
+    // Compute resting pose — centered inside the neon blue arch on both desktop & mobile
     const computeRestPose = () => {
       const w = container.clientWidth || window.innerWidth
       const h = container.clientHeight || window.innerHeight
@@ -869,28 +869,26 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       if (mobile) {
         const aspect = Math.max(0.35, w / Math.max(1, h))
         const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
-        // Projected horizontal width of oak locker at ~20 deg angle is ~2.22 units
         const projectedLockerW = 2.22
-        const distFor70PctWidth = projectedLockerW / (1.4 * aspect * tanHalfFov)
-        const camDist = THREE.MathUtils.clamp(distFor70PctWidth, 9.2, 19.5)
-        // Shift locker downward so heading + buttons sit cleanly above it inside 100svh
+        const distFor60PctWidth = projectedLockerW / (1.2 * aspect * tanHalfFov)
+        const camDist = THREE.MathUtils.clamp(distFor60PctWidth, 10.5, 20.5)
         const halfVisH = camDist * tanHalfFov
         return {
           lockerX: 0,
-          lockerY: -halfVisH * 0.34,
+          lockerY: -halfVisH * 0.08,
           camDist,
           camY: 0.22,
           scale: 1,
         }
       }
-      const aspect = Math.max(0.8, w / Math.max(1, h))
-      const halfVisH = Math.tan(THREE.MathUtils.degToRad(22 / 2)) * baseCamDist
-      const halfVisW = halfVisH * aspect
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
+      const camDist = 9.7
+      const halfVisH = camDist * tanHalfFov
       return {
-        lockerX: Math.min(1.55, halfVisW * 0.44),
-        lockerY: 0,
-        camDist: baseCamDist,
-        camY: 0.16,
+        lockerX: 0,
+        lockerY: -halfVisH * 0.34,
+        camDist,
+        camY: 0.14,
         scale: 1,
       }
     }
@@ -990,10 +988,11 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
       const idleWeight = 1 - t1
       const floatY = floatSin * FLOAT_AMPLITUDE * idleWeight
-      const lockerX = THREE.MathUtils.lerp(restPose.lockerX, 0, t1)
+      const lockerX = 0
+      const lockerY = THREE.MathUtils.lerp(restPose.lockerY + floatY, 0, t1)
 
       lockerGroup.scale.setScalar(1)
-      lockerGroup.position.set(lockerX, floatY, 0)
+      lockerGroup.position.set(lockerX, lockerY, 0)
 
       const rotY = THREE.MathUtils.clamp(
         (idleSway + mouseX * MOUSE_TILT_Y) * idleWeight,
@@ -1017,14 +1016,14 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
       // Camera orbit to front (0-25%), then zoom inside opening (60-96%)
       const angle = THREE.MathUtils.lerp(baseCamAngle, 0, t1)
-      const dist = THREE.MathUtils.lerp(baseCamDist, 0.55, t3)
+      const dist = THREE.MathUtils.lerp(restPose.camDist, 0.55, t3)
       const camY = THREE.MathUtils.lerp(
         THREE.MathUtils.lerp(restPose.camY, bankCenterY, t1),
         bankCenterY,
         t3
       )
       const lookX = 0
-      const lookY = THREE.MathUtils.lerp(-0.02, bankCenterY, Math.max(t1, t3))
+      const lookY = THREE.MathUtils.lerp(0, bankCenterY, Math.max(t1, t3))
       const lookZ = THREE.MathUtils.lerp(0, cavityBackZ, t3)
 
       camera.position.set(Math.sin(angle) * dist, camY, Math.cos(angle) * dist)
@@ -1033,7 +1032,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       // Contact shadow tracks locker horizontally, softens as locker rises & fades during zoom
       const lift = (floatSin + 1) * 0.5
       const shadowScale = THREE.MathUtils.lerp(1.0, 0.9, lift * idleWeight)
-      contactShadowMesh.position.set(lockerX, floorY, 0)
+      contactShadowMesh.position.set(lockerX, floorY + lockerY - floatY, 0)
       contactShadowMesh.scale.set(shadowScale, shadowScale, 1)
       contactShadowMat.opacity =
         THREE.MathUtils.lerp(0.92, 0.62, lift * idleWeight) * (1 - smooth01(0.55, 0.85, p))
@@ -1150,11 +1149,11 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
   if (webglFailed) {
     return (
-      <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-8 md:items-center md:justify-end md:pb-0 md:pr-[10%]">
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-10 md:items-end md:pb-6 md:pt-0">
         <img
           src="/images/locker.png"
           alt="Anuadi digital locker"
-          className="block h-auto w-[70vw] max-w-[300px] select-none object-contain md:w-full md:max-w-[460px]"
+          className="block h-auto w-[68vw] max-w-[280px] select-none object-contain md:w-full md:max-w-[380px]"
         />
       </div>
     )
