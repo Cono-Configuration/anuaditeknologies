@@ -321,7 +321,9 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       return
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const mobileAtInit = window.innerWidth < 768
+    isMobileRef.current = mobileAtInit
+    const dpr = Math.min(window.devicePixelRatio || 1, mobileAtInit ? 1.5 : 2)
     renderer.setPixelRatio(dpr)
     renderer.setClearColor(0x000000, 0)
     renderer.shadowMap.enabled = true
@@ -337,6 +339,13 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     canvas.style.height = '100%'
     canvas.style.display = 'block'
     container.appendChild(canvas)
+
+    const onContextLost = (e) => {
+      e.preventDefault()
+      setWebglFailed(true)
+      onWebGLFail?.()
+    }
+    canvas.addEventListener('webglcontextlost', onContextLost, false)
 
     const scene = new THREE.Scene()
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
@@ -637,19 +646,23 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     botWall.position.set(0, bankCenterY - innerH / 2 + wallT / 2, cavityFrontZ - cavityDepth / 2)
     lockerGroup.add(botWall)
 
-    // Subtle faint edge-shade strips on the interior side walls/ceiling/floor
+    // Subtle edge-shade strips on the interior side walls (desktop only for mobile perf)
     const sideShadeGeo = new THREE.PlaneGeometry(cavityDepth, cavH)
     geometriesToDispose.push(sideShadeGeo)
 
-    const leftShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
-    leftShade.rotation.y = Math.PI / 2
-    leftShade.position.set(-innerW / 2 + wallT + 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(leftShade)
+    if (!mobileAtInit) {
+      const leftShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
+      leftShade.rotation.y = Math.PI / 2
+      leftShade.position.set(-innerW / 2 + wallT + 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
+      lockerGroup.add(leftShade)
 
-    const rightShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
-    rightShade.rotation.y = -Math.PI / 2
-    rightShade.position.set(innerW / 2 - wallT - 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(rightShade)
+      const rightShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
+      rightShade.rotation.y = -Math.PI / 2
+      rightShade.position.set(innerW / 2 - wallT - 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
+      lockerGroup.add(rightShade)
+    } else {
+      backShadeMesh.visible = false
+    }
 
     // One flat white interior shelf (slight edge shadow line)
     const shelfDepth = cavityDepth - 0.14
@@ -735,9 +748,11 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     })
     geometriesToDispose.push(underFrameAOGeo)
     materialsToDispose.push(underFrameAOMat)
-    const underFrameAO = new THREE.Mesh(underFrameAOGeo, underFrameAOMat)
-    underFrameAO.position.set(0, bankCenterY - outerH / 2 - 0.014, -plinthRecess / 2)
-    lockerGroup.add(underFrameAO)
+    if (!mobileAtInit) {
+      const underFrameAO = new THREE.Mesh(underFrameAOGeo, underFrameAOMat)
+      underFrameAO.position.set(0, bankCenterY - outerH / 2 - 0.014, -plinthRecess / 2)
+      lockerGroup.add(underFrameAO)
+    }
 
     // 5. HINGED DOOR GROUP (pivots cleanly on its left edge)
     const doorZ = cabinetDepth / 2 - 0.02
@@ -758,10 +773,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     doorMesh.receiveShadow = true
     doorPivot.add(doorMesh)
 
-    // Soft ambient occlusion inside the door gap edges
-    const aoPlane = new THREE.Mesh(doorAOPlaneGeo, doorAOMat)
-    aoPlane.position.set(doorCenterX, 0, localFrontZ + 0.0005)
-    doorPivot.add(aoPlane)
+    // Soft ambient occlusion inside the door gap edges (desktop only for mobile perf)
+    if (!mobileAtInit) {
+      const aoPlane = new THREE.Mesh(doorAOPlaneGeo, doorAOMat)
+      aoPlane.position.set(doorCenterX, 0, localFrontZ + 0.0005)
+      doorPivot.add(aoPlane)
+    }
 
     // Flush portrait touchscreen with thin black bezel, centred on the door
     const bezelW = 0.72
@@ -844,20 +861,28 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     contactShadowMesh.position.set(0, floorY, 0)
     scene.add(contactShadowMesh)
 
-    // Compute resting desktop X/Y offset so the locker sits cleanly in the right column
+    // Compute resting pose so desktop stays unchanged and mobile fits locker at ~70% screen width
     const computeRestPose = () => {
-      const mobile = isMobileRef.current
-      if (mobile) {
-        return {
-          lockerX: 0,
-          lockerY: -0.78,
-          camDist: 10.6,
-          camY: 0.25,
-          scale: 0.92,
-        }
-      }
       const w = container.clientWidth || window.innerWidth
       const h = container.clientHeight || window.innerHeight
+      const mobile = isMobileRef.current
+      if (mobile) {
+        const aspect = Math.max(0.35, w / Math.max(1, h))
+        const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
+        // Projected horizontal width of oak locker at ~20 deg angle is ~2.22 units
+        const projectedLockerW = 2.22
+        const distFor70PctWidth = projectedLockerW / (1.4 * aspect * tanHalfFov)
+        const camDist = THREE.MathUtils.clamp(distFor70PctWidth, 9.2, 19.5)
+        // Shift locker downward so heading + buttons sit cleanly above it inside 100svh
+        const halfVisH = camDist * tanHalfFov
+        return {
+          lockerX: 0,
+          lockerY: -halfVisH * 0.34,
+          camDist,
+          camY: 0.22,
+          scale: 1,
+        }
+      }
       const aspect = Math.max(0.8, w / Math.max(1, h))
       const halfVisH = Math.tan(THREE.MathUtils.degToRad(22 / 2)) * baseCamDist
       const halfVisW = halfVisH * aspect
@@ -871,13 +896,22 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     }
 
     let restPose = computeRestPose()
+    let lastResizeW = container.clientWidth || window.innerWidth
 
-    // Resize handler
-    const updateSize = () => {
+    // Resize handler — ignore mobile address-bar height-only changes
+    const updateSize = (force = false) => {
       const rect = container.getBoundingClientRect()
       const w = Math.max(1, Math.round(rect.width))
       const h = Math.max(1, Math.round(rect.height))
-      isMobileRef.current = window.innerWidth < 768
+      const nowMobile = window.innerWidth < 768
+
+      if (!force && nowMobile && isMobileRef.current && Math.abs(w - lastResizeW) < 2) {
+        return
+      }
+
+      lastResizeW = w
+      isMobileRef.current = nowMobile
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, nowMobile ? 1.5 : 2))
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h, false)
@@ -885,19 +919,22 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       renderIfStatic()
     }
 
-    updateSize()
-    const resizeObserver = new ResizeObserver(updateSize)
+    updateSize(true)
+    const resizeObserver = new ResizeObserver(() => updateSize(false))
     resizeObserver.observe(container)
 
-    // Mouse tilt tracking
+    // Mouse tilt tracking (disabled on mobile for performance)
     const targetMouse = { x: 0, y: 0 }
     const currentMouse = { x: 0, y: 0 }
 
     const onPointerMove = (e) => {
+      if (isMobileRef.current) return
       targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1
       targetMouse.y = (e.clientY / window.innerHeight) * 2 - 1
     }
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    if (!mobileAtInit) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+    }
 
     // Reduced motion support
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -907,30 +944,37 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       const mobile = isMobileRef.current
 
       if (mobile) {
-        // Mobile (<768px): open door and keep gentle crossfade, no sideways glide/camera dive
-        const doorT = smooth01(0, 0.72, p)
-        const activeWeight = 1 - smooth01(0, 0.15, p)
+        // Mobile (<768px): 150vh pin — turn to front, open door, and zoom into pure white opening
+        const t1 = smooth01(0.0, 0.22, p)
+        const t2 = smooth01(0.18, 0.58, p)
+        const t3 = smooth01(0.54, 0.92, p)
+        const activeWeight = 1 - t1
         const floatY = floatSin * FLOAT_AMPLITUDE * activeWeight
 
-        lockerGroup.scale.setScalar(restPose.scale)
-        lockerGroup.position.set(restPose.lockerX, restPose.lockerY + floatY, 0)
+        lockerGroup.scale.setScalar(1)
+        const currentY = THREE.MathUtils.lerp(restPose.lockerY + floatY, 0, t1)
+        lockerGroup.position.set(0, currentY, 0)
         lockerGroup.rotation.set(0, idleSway * activeWeight, 0)
 
-        doorPivot.rotation.y = doorT * DOOR_OPEN_RAD
-        interiorLight.intensity = doorT * 1.4
-        interiorShadeMat.opacity = 1 - doorT * 0.55
-        shelfEdgeMat.opacity = 0.1 * (1 - doorT * 0.55)
+        doorPivot.rotation.y = t2 * DOOR_OPEN_RAD
+        interiorLight.intensity = t2 * 1.3 * (1 - t3)
 
-        camera.position.set(
-          Math.sin(baseCamAngle * (1 - doorT * 0.45)) * restPose.camDist,
-          restPose.camY,
-          Math.cos(baseCamAngle * (1 - doorT * 0.45)) * restPose.camDist
+        const angle = THREE.MathUtils.lerp(baseCamAngle, 0, t1)
+        const dist = THREE.MathUtils.lerp(restPose.camDist, 0.65, t3)
+        const camY = THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(restPose.camY, bankCenterY, t1),
+          bankCenterY,
+          t3
         )
-        camera.lookAt(0, -0.35, 0)
+        const lookY = THREE.MathUtils.lerp(0, bankCenterY, Math.max(t1, t3))
+        const lookZ = THREE.MathUtils.lerp(0, cavityBackZ, t3)
 
-        contactShadowMesh.position.set(restPose.lockerX, floorY + restPose.lockerY, 0)
-        contactShadowMesh.scale.setScalar(0.92)
-        contactShadowMat.opacity = (1 - doorT * 0.45) * 0.78
+        camera.position.set(Math.sin(angle) * dist, camY, Math.cos(angle) * dist)
+        camera.lookAt(0, lookY, lookZ)
+
+        contactShadowMesh.position.set(0, floorY + currentY, 0)
+        contactShadowMesh.scale.setScalar(0.95)
+        contactShadowMat.opacity = 0.78 * (1 - smooth01(0.45, 0.78, p))
         return
       }
 
@@ -1086,6 +1130,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       stopLoop()
       resizeObserver.disconnect()
       intersectionObserver.disconnect()
+      canvas.removeEventListener('webglcontextlost', onContextLost, false)
       window.removeEventListener('pointermove', onPointerMove)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       motionQuery.removeEventListener?.('change', onMotionChange)
@@ -1105,11 +1150,11 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
   if (webglFailed) {
     return (
-      <div className="flex h-full w-full items-center justify-center px-6 md:justify-end md:pr-[10%]">
+      <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-8 md:items-center md:justify-end md:pb-0 md:pr-[10%]">
         <img
           src="/images/locker.png"
           alt="Anuadi digital locker"
-          className="block h-auto w-full max-w-[300px] select-none object-contain md:max-w-[460px]"
+          className="block h-auto w-[70vw] max-w-[300px] select-none object-contain md:w-full md:max-w-[460px]"
         />
       </div>
     )

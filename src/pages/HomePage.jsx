@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -6,10 +6,26 @@ import { ArrowRight, ArrowUpRight, ChevronRight, MapPin } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
-import { HeroLocker3D } from '../components/HeroLocker3D'
 import { projects } from '../data/projects'
 
 gsap.registerPlugin(ScrollTrigger)
+ScrollTrigger.config({ ignoreMobileResize: true })
+
+const HeroLocker3D = lazy(() =>
+  import('../components/HeroLocker3D').then((m) => ({ default: m.HeroLocker3D }))
+)
+
+function LockerFallbackImage() {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-6 md:items-center md:justify-end md:pb-0 md:pr-[10%]">
+      <img
+        src="/images/locker.png"
+        alt="Anuadi digital locker"
+        className="block h-auto w-[70vw] max-w-[290px] select-none object-contain md:w-full md:max-w-[460px]"
+      />
+    </div>
+  )
+}
 
 const solutions = [
   {
@@ -95,7 +111,7 @@ export function HomePage() {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: stageEl,
-          start: 'top 76px',
+          start: 'top 82px',
           end: '+=180%',
           pin: true,
           scrub: 1,
@@ -154,7 +170,7 @@ export function HomePage() {
       }
     })
 
-    // Mobile (< 768px): shortened 120vh pin — door opens & crossfades straight into Section 2
+    // Mobile (< 768px): 150vh pin — door opens, zooms into white & crossfades straight into Section 2
     mm.add('(max-width: 767px)', () => {
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(textEl, { opacity: 1, y: 0 })
@@ -163,8 +179,8 @@ export function HomePage() {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: stageEl,
-          start: 'top 76px',
-          end: '+=120%',
+          start: 'top 82px',
+          end: '+=150%',
           pin: true,
           scrub: 1,
           anticipatePin: 1,
@@ -172,7 +188,7 @@ export function HomePage() {
           onUpdate: (self) => {
             const p = self.progress
             lockerRef.current?.setScrollProgress(p)
-            heroLayerEl.style.pointerEvents = p < 0.25 ? 'auto' : 'none'
+            heroLayerEl.style.pointerEvents = p < 0.2 ? 'auto' : 'none'
           },
           onLeaveBack: () => {
             lockerRef.current?.setScrollProgress(0)
@@ -183,23 +199,23 @@ export function HomePage() {
 
       tl.to(
         textEl,
-        { opacity: 0, y: -24, ease: 'power2.out', duration: 0.35 },
-        0.15
+        { opacity: 0, y: -24, ease: 'power2.out', duration: 0.25 },
+        0
       )
       tl.to(
         heroLayerEl,
-        { opacity: 0, ease: 'power1.inOut', duration: 0.28 },
-        0.55
+        { opacity: 0, ease: 'power1.inOut', duration: 0.22 },
+        0.7
       )
       tl.to(
         headItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.2, stagger: 0.04 },
-        0.58
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.16, stagger: 0.03 },
+        0.68
       )
       tl.to(
         cardItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.2, stagger: 0.06 },
-        0.74
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.18, stagger: 0.05 },
+        0.8
       )
       tl.to({}, { duration: 0 }, 1)
 
@@ -227,14 +243,14 @@ export function HomePage() {
       {/* PINNED STAGE: Section 2 sits directly behind Hero when pinned; stacks normally otherwise */}
       <div
         ref={stageRef}
-        className={`relative bg-[#FFFFFF] border-b border-[#DCE5EE] overflow-hidden ${
-          isPinnedMode ? 'min-h-[calc(100vh-76px)]' : 'flex flex-col-reverse'
+        className={`relative overflow-x-clip overflow-hidden bg-[#FFFFFF] border-b border-[#DCE5EE] ${
+          isPinnedMode ? 'min-h-[calc(100svh-82px)] md:min-h-[calc(100vh-82px)]' : 'flex flex-col-reverse'
         }`}
       >
         {/* 2. ABOUT ANUADI & OUR PARTNERSHIP (normal-flow base layer — no jump when pin releases) */}
         <section
           ref={section2Ref}
-          className="relative z-10 flex min-h-[calc(100vh-76px)] items-start bg-[#FFFFFF] py-10 md:items-center md:py-14 lg:py-16"
+          className="relative z-10 flex min-h-[calc(100svh-82px)] items-start bg-[#FFFFFF] py-10 md:min-h-[calc(100vh-82px)] md:items-center md:py-14 lg:py-16"
         >
           <div className="site-container w-full">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
@@ -348,20 +364,26 @@ export function HomePage() {
         {/* 1. HERO SECTION (stacked directly over Section 2 in pinned mode; above it normally) */}
         <section
           ref={heroLayerRef}
-          className={`flex items-center overflow-hidden ${
+          className={`flex items-start overflow-hidden md:items-center ${
             isPinnedMode
               ? 'absolute inset-0 z-20'
-              : 'relative z-20 min-h-[calc(100vh-76px)]'
+              : 'relative z-20 min-h-[calc(100svh-82px)] md:min-h-[calc(100vh-82px)]'
           }`}
           style={{ background: 'linear-gradient(to right, #FFFFFF, #BED7F4)' }}
         >
-          <HeroLocker3D ref={lockerRef} onWebGLFail={handleWebGLFail} />
+          {isPinnedMode ? (
+            <Suspense fallback={<LockerFallbackImage />}>
+              <HeroLocker3D ref={lockerRef} onWebGLFail={handleWebGLFail} />
+            </Suspense>
+          ) : (
+            <LockerFallbackImage />
+          )}
 
-          <div className="relative z-20 mx-auto w-full max-w-[1200px] px-6 py-12 md:px-10 md:py-16">
-            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
+          <div className="relative z-20 mx-auto w-full max-w-[1200px] px-5 pt-7 pb-4 md:px-10 md:py-16">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:items-center md:gap-8">
               {/* Left Column: Heading & CTAs */}
               <div ref={heroTextRef} className="flex flex-col justify-center">
-                <h1 className="font-display text-[2.45rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#102A4C] sm:text-[3rem] lg:text-[3.55rem] xl:text-[3.85rem]">
+                <h1 className="font-display text-[clamp(2rem,9vw,2.75rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#102A4C] md:text-[3.2rem] lg:text-[3.55rem] xl:text-[3.85rem]">
                   Experts in
                   <br />
                   Digital Locker
@@ -369,17 +391,17 @@ export function HomePage() {
                   Solutions<span className="text-[#C99B2D]">.</span>
                 </h1>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3.5 md:mt-10">
+                <div className="mt-6 flex flex-wrap items-center gap-3 md:mt-10 md:gap-3.5">
                   <Link
                     to="/projects"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-[5px] bg-[#102A4C] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66]"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[5px] bg-[#102A4C] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66]"
                   >
                     <span>Explore Our Projects</span>
                     <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
                   </Link>
                   <Link
                     to="/contact"
-                    className="inline-flex items-center justify-center rounded-[5px] border-[1.5px] border-[#102A4C] bg-transparent px-6 py-3 font-display text-[0.9rem] font-bold text-[#102A4C] transition-colors duration-200 hover:bg-[#102A4C]/5"
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-[5px] border-[1.5px] border-[#102A4C] bg-transparent px-6 py-3 font-display text-[0.9rem] font-bold text-[#102A4C] transition-colors duration-200 hover:bg-[#102A4C]/5"
                   >
                     Get in Touch
                   </Link>
@@ -387,7 +409,7 @@ export function HomePage() {
               </div>
 
               {/* Right column spacer preserving symmetric layout above 3D canvas */}
-              <div aria-hidden="true" className="h-[310px] md:h-[440px]" />
+              <div aria-hidden="true" className="h-[260px] md:h-[440px]" />
             </div>
           </div>
         </section>
