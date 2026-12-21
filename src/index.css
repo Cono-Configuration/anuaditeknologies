@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  /* ANUADI Brand Palette — Strictly Flat, No Gradients */
+  --color-anuadi-blue: #0056a6;
+  --color-anuadi-blue-hover: #004382;
+  --color-anuadi-blue-light: #eaf4fc;
+  --color-anuadi-blue-mid: #d7e9f8;
+  --color-anuadi-gold: #d4a42b;
+  --color-anuadi-gold-edge: #c99a2e;
+  --color-anuadi-ink: #112233;
+  --color-anuadi-body: #3e5163;
+  --color-anuadi-muted: #64748b;
+  --color-anuadi-surface: #f5f8fb;
+  --color-anuadi-border: #dce5ee;
+
+  /* Typography — Bold, Modern, Highly Readable */
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #112233;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #112233;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: #0056a6;
+    color: #ffffff;
+  }
+}
+
+.site-container {
+  width: 100%;
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .site-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .site-container {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #0056a6;
+}
+
+/* Clean sharp hero diagonal clip on desktop */
+@media (min-width: 1024px) {
+  .hero-blue-panel {
+    clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
+  }
+
+  .hero-gold-edge {
+    clip-path: polygon(0 0, 100% 0, 86.7% 100%, 0 100%);
+  }
+
+  .cta-blue-panel {
+    clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .cta-gold-edge {
+    clip-path: polygon(9.3% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Minimal link underline */
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0056a6;
+  transition: color 0.2s ease;
+}
+
+.brand-link:hover {
+  color: #004382;
+}
