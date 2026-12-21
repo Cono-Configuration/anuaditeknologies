@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowRight, ArrowUpRight, MapPin } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronDown, MapPin } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
@@ -17,11 +17,11 @@ const HeroLocker3D = lazy(() =>
 
 function LockerFallbackImage() {
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-10 md:items-end md:pb-6 md:pt-0">
+    <div className="pointer-events-none absolute left-1/2 bottom-[92px] h-[62%] w-[min(84%,320px)] -translate-x-1/2 flex items-end justify-center pb-4 md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)] md:pb-6">
       <img
         src="/images/locker.png"
         alt="Anuadi digital locker"
-        className="block h-auto w-[68vw] max-w-[280px] select-none object-contain md:w-full md:max-w-[380px]"
+        className="block h-auto w-[66%] select-none object-contain"
       />
     </div>
   )
@@ -68,6 +68,8 @@ export function HomePage() {
   const heroTextRef = useRef(null)
   const heroArchRef = useRef(null)
   const heroBtnsRef = useRef(null)
+  const scrollArrowRef = useRef(null)
+  const scrollTriggerRef = useRef(null)
   const section2Ref = useRef(null)
   const lockerRef = useRef(null)
   const [webglUnavailable, setWebglUnavailable] = useState(false)
@@ -90,6 +92,91 @@ export function HomePage() {
 
   const isPinnedMode = !webglUnavailable && !prefersReducedMotion
 
+  const handleScrollDown = useCallback(() => {
+    const st = scrollTriggerRef.current
+    const sec2El = section2Ref.current
+    const targetY = st
+      ? Math.round(st.end)
+      : sec2El
+        ? Math.round(sec2El.getBoundingClientRect().top + window.scrollY - 82)
+        : window.innerHeight
+
+    if (prefersReducedMotion) {
+      window.scrollTo({ top: targetY, behavior: 'auto' })
+      return
+    }
+
+    const lenis = window.lenis || document.lenis
+    if (lenis && typeof lenis.scrollTo === 'function') {
+      lenis.scrollTo(targetY, {
+        duration: 3,
+        easing: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+      })
+      return
+    }
+
+    const startY = window.scrollY
+    const distance = targetY - startY
+    if (Math.abs(distance) < 2) return
+
+    const duration = 3000
+    const startTime = performance.now()
+    let rafId = null
+    let cancelled = false
+
+    const cancelAutoScroll = () => {
+      cancelled = true
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+        rafId = null
+      }
+      cleanupListeners()
+    }
+
+    const onKeyDown = (e) => {
+      if (
+        ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' ', 'Home', 'End'].includes(
+          e.key
+        )
+      ) {
+        cancelAutoScroll()
+      }
+    }
+
+    const cleanupListeners = () => {
+      window.removeEventListener('wheel', cancelAutoScroll)
+      window.removeEventListener('touchstart', cancelAutoScroll)
+      window.removeEventListener('touchmove', cancelAutoScroll)
+      window.removeEventListener('pointerdown', cancelAutoScroll)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+
+    window.addEventListener('wheel', cancelAutoScroll, { passive: true })
+    window.addEventListener('touchstart', cancelAutoScroll, { passive: true })
+    window.addEventListener('touchmove', cancelAutoScroll, { passive: true })
+    window.addEventListener('pointerdown', cancelAutoScroll, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
+
+    const easeInOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
+
+    const step = (now) => {
+      if (cancelled) return
+      const elapsed = now - startTime
+      const progress = Math.min(1, elapsed / duration)
+      window.scrollTo({
+        top: startY + distance * easeInOutQuad(progress),
+        behavior: 'instant',
+      })
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step)
+      } else {
+        cleanupListeners()
+      }
+    }
+
+    rafId = requestAnimationFrame(step)
+  }, [prefersReducedMotion])
+
   useEffect(() => {
     if (!isPinnedMode) return
     const stageEl = stageRef.current
@@ -97,6 +184,7 @@ export function HomePage() {
     const textEl = heroTextRef.current
     const archEl = heroArchRef.current
     const btnsEl = heroBtnsRef.current
+    const arrowEl = scrollArrowRef.current
     const sec2El = section2Ref.current
     if (!stageEl || !heroLayerEl || !textEl || !archEl || !btnsEl || !sec2El) return
 
@@ -112,6 +200,7 @@ export function HomePage() {
       gsap.set(textEl, { opacity: 1, y: 0 })
       gsap.set(archEl, { opacity: 1 })
       gsap.set(btnsEl, { opacity: 1 })
+      if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 24 })
 
       const tl = gsap.timeline({
@@ -127,15 +216,31 @@ export function HomePage() {
             const p = self.progress
             lockerRef.current?.setScrollProgress(p)
             heroLayerEl.style.pointerEvents = p < 0.25 ? 'auto' : 'none'
+            if (arrowEl) {
+              arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
+            }
           },
           onLeaveBack: () => {
             lockerRef.current?.setScrollProgress(0)
             heroLayerEl.style.pointerEvents = 'auto'
+            if (arrowEl) {
+              arrowEl.style.pointerEvents = 'auto'
+            }
           },
         },
       })
+      scrollTriggerRef.current = tl.scrollTrigger
 
-      // 0.00-0.24: fade out headline, champagne arch, and both pill buttons before the door opens
+      // Fade out scroll-down arrow as soon as scrolling starts; bring back at top
+      if (arrowEl) {
+        tl.to(
+          arrowEl,
+          { opacity: 0, ease: 'power1.out', duration: 0.06 },
+          0
+        )
+      }
+
+      // 0.00-0.24: fade out headline, navy arch, and both pill buttons before the door opens
       tl.to(
         textEl,
         { opacity: 0, y: -28, ease: 'power2.out', duration: 0.22 },
@@ -171,20 +276,23 @@ export function HomePage() {
       tl.to({}, { duration: 0 }, 1)
 
       return () => {
+        scrollTriggerRef.current = null
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
-        gsap.set([heroLayerEl, textEl, archEl, btnsEl, allSec2Items], {
-          clearProps: 'opacity,transform,pointerEvents',
-        })
+        gsap.set(
+          [heroLayerEl, textEl, archEl, btnsEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,pointerEvents' }
+        )
       }
     })
 
-    // Mobile (< 768px): 150vh pin — fade arch/buttons/headline, open door, zoom white & crossfade
+    // Mobile (< 768px): 150vh pin — fade arch/buttons/headline/arrow, tap card, open door, zoom white & crossfade
     mm.add('(max-width: 767px)', () => {
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(textEl, { opacity: 1, y: 0 })
       gsap.set(archEl, { opacity: 1 })
       gsap.set(btnsEl, { opacity: 1 })
+      if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 20 })
 
       const tl = gsap.timeline({
@@ -200,13 +308,28 @@ export function HomePage() {
             const p = self.progress
             lockerRef.current?.setScrollProgress(p)
             heroLayerEl.style.pointerEvents = p < 0.2 ? 'auto' : 'none'
+            if (arrowEl) {
+              arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
+            }
           },
           onLeaveBack: () => {
             lockerRef.current?.setScrollProgress(0)
             heroLayerEl.style.pointerEvents = 'auto'
+            if (arrowEl) {
+              arrowEl.style.pointerEvents = 'auto'
+            }
           },
         },
       })
+      scrollTriggerRef.current = tl.scrollTrigger
+
+      if (arrowEl) {
+        tl.to(
+          arrowEl,
+          { opacity: 0, ease: 'power1.out', duration: 0.06 },
+          0
+        )
+      }
 
       tl.to(
         textEl,
@@ -236,11 +359,13 @@ export function HomePage() {
       tl.to({}, { duration: 0 }, 1)
 
       return () => {
+        scrollTriggerRef.current = null
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
-        gsap.set([heroLayerEl, textEl, archEl, btnsEl, allSec2Items], {
-          clearProps: 'opacity,transform,pointerEvents',
-        })
+        gsap.set(
+          [heroLayerEl, textEl, archEl, btnsEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,pointerEvents' }
+        )
       }
     })
 
@@ -260,13 +385,13 @@ export function HomePage() {
       <div
         ref={stageRef}
         className={`relative overflow-x-clip overflow-hidden bg-[#FFFFFF] border-b border-[#DCE5EE] ${
-          isPinnedMode ? 'min-h-[calc(100svh-82px)] md:min-h-[calc(100vh-82px)]' : 'flex flex-col-reverse'
+          isPinnedMode ? 'min-h-[calc(100svh-82px)]' : 'flex flex-col-reverse'
         }`}
       >
         {/* 2. ABOUT ANUADI & OUR PARTNERSHIP (normal-flow base layer — no jump when pin releases) */}
         <section
           ref={section2Ref}
-          className="relative z-10 flex min-h-[calc(100svh-82px)] items-start bg-[#FFFFFF] py-10 md:min-h-[calc(100vh-82px)] md:items-center md:py-14 lg:py-16"
+          className="relative z-10 flex min-h-[calc(100svh-82px)] items-start bg-[#FFFFFF] py-10 md:items-center md:py-14 lg:py-16"
         >
           <div className="site-container w-full">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-14">
@@ -382,22 +507,23 @@ export function HomePage() {
           ref={heroLayerRef}
           className={`flex flex-col items-center justify-between overflow-hidden bg-[#EAF4FC] ${
             isPinnedMode
-              ? 'absolute top-0 inset-x-0 z-20 h-[calc(100svh-82px)] md:h-auto md:inset-0'
-              : 'relative z-20 min-h-[calc(100svh-82px)] md:min-h-[calc(100vh-82px)]'
+              ? 'absolute top-0 inset-x-0 z-20 h-[calc(100svh-82px)]'
+              : 'relative z-20 min-h-[calc(100svh-82px)]'
           }`}
         >
-          {/* Navy blue arch behind the centered 3D locker */}
-          <div
-            ref={heroArchRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[92px] left-1/2 z-0 h-[62%] w-[min(84vw,320px)] -translate-x-1/2 rounded-t-full bg-[#102A4C] md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)]"
-          />
+          {/* Single centered wrapper (left: 50%, translateX(-50%)) holding both arch and 3D canvas */}
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-full -translate-x-1/2">
+            {/* Navy blue arch centered inside wrapper */}
+            <div
+              ref={heroArchRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[148px] left-1/2 z-0 h-[56%] w-[min(84%,320px)] -translate-x-1/2 rounded-t-full bg-[#102A4C] md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)]"
+            />
 
-          {/* 3D Locker canvas (centered horizontally in front of navy arch) */}
-          <div className="pointer-events-none absolute inset-0 z-10">
+            {/* 3D Locker canvas centered inside same wrapper */}
             {isPinnedMode ? (
               <Suspense fallback={<LockerFallbackImage />}>
-                <HeroLocker3D ref={lockerRef} onWebGLFail={handleWebGLFail} />
+                <HeroLocker3D ref={lockerRef} archRef={heroArchRef} onWebGLFail={handleWebGLFail} />
               </Suspense>
             ) : (
               <LockerFallbackImage />
@@ -407,35 +533,56 @@ export function HomePage() {
           {/* Centered Headline at top */}
           <div
             ref={heroTextRef}
-            className="relative z-20 w-full px-5 pt-6 text-center md:px-10 md:pt-12 lg:pt-14"
+            className="relative z-20 w-full px-5 pt-5 text-center md:px-10 md:pt-12 lg:pt-14"
           >
             <h1 className="font-display text-[clamp(2rem,8.5vw,2.75rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#102A4C] md:text-[3rem] lg:text-[3.6rem]">
               Smart locker services
             </h1>
           </div>
 
-          {/* Pill Buttons (site brand blues only): flanking locker on desktop; below locker on mobile */}
+          {/* Pill Buttons: equidistant from center; raised above scroll-down arrow on mobile */}
           <div
             ref={heroBtnsRef}
-            className="relative z-20 mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-center gap-3 px-5 pb-6 md:my-auto md:flex-nowrap md:justify-between md:px-10 md:pb-0 md:pt-16"
+            className="relative z-20 mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-3 px-5 pb-[86px] md:my-auto md:grid md:grid-cols-[1fr_clamp(440px,36vw,520px)_1fr] md:items-center md:gap-0 md:px-10 md:pb-0 md:pt-16"
           >
-            <Link
-              to="/contact"
-              className="inline-flex min-h-[48px] min-w-[152px] items-center justify-center rounded-full bg-[#0056A6] px-8 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#004382] md:min-w-[186px] md:px-10 md:py-3.5"
-            >
-              Get in Touch
-            </Link>
+            <div className="flex justify-center">
+              <Link
+                to="/contact"
+                className="inline-flex min-h-[48px] w-[160px] items-center justify-center rounded-full bg-[#0056A6] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#004382] md:w-[186px] md:px-8 md:py-3.5"
+              >
+                Get in Touch
+              </Link>
+            </div>
 
-            <Link
-              to="/projects"
-              className="inline-flex min-h-[48px] min-w-[152px] items-center justify-center rounded-full bg-[#102A4C] px-8 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66] md:min-w-[186px] md:px-10 md:py-3.5"
-            >
-              View Projects
-            </Link>
+            <div aria-hidden="true" className="hidden md:block" />
+
+            <div className="flex justify-center">
+              <Link
+                to="/projects"
+                className="inline-flex min-h-[48px] w-[160px] items-center justify-center rounded-full bg-[#102A4C] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66] md:w-[186px] md:px-8 md:py-3.5"
+              >
+                View Projects
+              </Link>
+            </div>
           </div>
 
           {/* Small spacer on desktop so buttons sit vertically balanced flanking the locker */}
           <div aria-hidden="true" className="hidden md:block md:h-10" />
+
+          {/* Scroll-down arrow button (bottom center, 24px above bottom edge, z-50 above arch & canvas) */}
+          <div
+            ref={scrollArrowRef}
+            className="hero-scroll-btn-wrap pointer-events-auto absolute bottom-6 left-1/2 z-50 -translate-x-1/2"
+          >
+            <button
+              type="button"
+              onClick={handleScrollDown}
+              aria-label="Scroll to next section"
+              className="hero-scroll-btn inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-[#102A4C] shadow-[0_8px_24px_rgba(16,42,76,0.22)] transition-shadow duration-200 hover:shadow-[0_10px_28px_rgba(16,42,76,0.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0056A6]"
+            >
+              <ChevronDown className="h-5 w-5 text-[#102A4C]" strokeWidth={2.5} />
+            </button>
+          </div>
         </section>
       </div>
 
@@ -569,7 +716,7 @@ export function HomePage() {
 
           {/* Solid Deep Electric Blue CTA Panel */}
           <div className="relative w-full bg-[#0056A6] lg:absolute lg:inset-y-0 lg:right-0 lg:w-[60.8%] cta-blue-panel z-20 flex items-center">
-            <div className="w-full px-6 py-12 sm:px-10 lg:pl-28 lg:pr-[max(3rem,calc((100vw-1320px)/2+3rem))] flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="w-full px-6 py-12 sm:px-10 lg:pl-28 lg:pr-12 xl:pr-20 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-md">
                 <h2 className="font-display text-[1.8rem] font-extrabold leading-[1.16] tracking-[-0.02em] text-white sm:text-[2.15rem]">
                   Let’s Build Smarter

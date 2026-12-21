@@ -25,6 +25,8 @@
     font-family: var(--font-sans);
     background-color: #ffffff;
     color: #112233;
+    overflow-x: clip;
+    width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -33,7 +35,8 @@
   body {
     background-color: #ffffff;
     color: #112233;
-    overflow-x: hidden;
+    overflow-x: clip;
+    width: 100%;
   }
 
   h1,
@@ -108,4 +111,30 @@
 
 .brand-link:hover {
   color: #004382;
+}
+
+/* Hero scroll-down button bounce (6px, 1.6s loop) */
+@keyframes hero-scroll-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.hero-scroll-btn-wrap {
+  display: flex;
+}
+
+.hero-scroll-btn {
+  animation: hero-scroll-bounce 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll-btn {
+    animation: none;
+  }
 }

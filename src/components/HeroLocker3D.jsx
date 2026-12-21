@@ -4,13 +4,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 
-const MAX_SWAY_RAD = (3 * Math.PI) / 180 // Heavy feel: strictly <= 3 degrees
-const BASE_SWAY_RAD = (1.6 * Math.PI) / 180
-const MOUSE_TILT_Y = (1.4 * Math.PI) / 180
-const MOUSE_TILT_X = (1.0 * Math.PI) / 180
 const FLOAT_PERIOD_SEC = 5
-const FLOAT_AMPLITUDE = 0.044 // ~8px visual float at FOV 22
+const FLOAT_AMPLITUDE = 0.032 // Small clean up-and-down float only (no sway, no tilt)
 const DOOR_OPEN_RAD = -(110 * Math.PI) / 180 // Swing open 110° on left hinge
+
+const LOCKED_LED_COLOR = new THREE.Color(0xef4444)
+const UNLOCKED_LED_COLOR = new THREE.Color(0x22c55e)
 
 function smooth01(min, max, value) {
   const t = THREE.MathUtils.clamp((value - min) / (max - min), 0, 1)
@@ -29,15 +28,21 @@ function hasWebGLSupport() {
   }
 }
 
-function createScreenTexture(onLogoLoaded) {
+function createScreenTextures(onLogoLoaded) {
   const width = 1024
   const height = 1420
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
 
-  const drawBase = () => {
+  const makeCanvasPair = () => {
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = height
+    return { canvas: c, ctx: c.getContext('2d') }
+  }
+
+  const locked = makeCanvasPair()
+  const unlocked = makeCanvasPair()
+
+  const drawBase = (ctx, statusText, isUnlocked) => {
     ctx.fillStyle = '#0A6CFF'
     ctx.fillRect(0, 0, width, height)
 
@@ -45,16 +50,27 @@ function createScreenTexture(onLogoLoaded) {
     ctx.font = '800 132px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('ANUADI', width / 2, height * 0.68)
+    ctx.fillText('ANUADI', width / 2, height * 0.62)
+
+    ctx.fillStyle = isUnlocked ? '#86EFAC' : 'rgba(255, 255, 255, 0.92)'
+    ctx.font = isUnlocked
+      ? '700 66px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif'
+      : '600 62px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif'
+    ctx.fillText(statusText, width / 2, height * 0.77)
   }
 
-  drawBase()
+  drawBase(locked.ctx, 'Tap your card', false)
+  drawBase(unlocked.ctx, 'Unlocked', true)
 
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.needsUpdate = true
+  const lockedTex = new THREE.CanvasTexture(locked.canvas)
+  lockedTex.colorSpace = THREE.SRGBColorSpace
+  lockedTex.needsUpdate = true
 
-  // Load original logo file and composite the gold "A" mark cleanly onto #0A6CFF
+  const unlockedTex = new THREE.CanvasTexture(unlocked.canvas)
+  unlockedTex.colorSpace = THREE.SRGBColorSpace
+  unlockedTex.needsUpdate = true
+
+  // Load original logo file and composite the gold "A" mark onto both screen states
   const logoImg = new Image()
   logoImg.crossOrigin = 'anonymous'
   logoImg.onload = () => {
@@ -106,24 +122,56 @@ function createScreenTexture(onLogoLoaded) {
     }
 
     offCtx.putImageData(imgData, 0, 0)
-    drawBase()
+    drawBase(locked.ctx, 'Tap your card', false)
+    drawBase(unlocked.ctx, 'Unlocked', true)
 
     if (maxX > minX && maxY > minY) {
       const cropW = maxX - minX + 1
       const cropH = maxY - minY + 1
-      const targetW = width * 0.44
+      const targetW = width * 0.42
       const targetH = (cropH / cropW) * targetW
       const destX = (width - targetW) / 2
-      const destY = height * 0.41 - targetH / 2
-      ctx.drawImage(off, minX, minY, cropW, cropH, destX, destY, targetW, targetH)
+      const destY = height * 0.36 - targetH / 2
+      locked.ctx.drawImage(off, minX, minY, cropW, cropH, destX, destY, targetW, targetH)
+      unlocked.ctx.drawImage(off, minX, minY, cropW, cropH, destX, destY, targetW, targetH)
     }
 
-    texture.needsUpdate = true
+    lockedTex.needsUpdate = true
+    unlockedTex.needsUpdate = true
     onLogoLoaded?.()
   }
   logoImg.src = '/images/anuadi-logo.jpg'
 
-  return texture
+  return { lockedTex, unlockedTex }
+}
+
+function createContactlessSymbolTexture() {
+  const width = 256
+  const height = 384
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+
+  ctx.clearRect(0, 0, width, height)
+
+  // Small contactless NFC wave arcs centered on the black card reader
+  const cx = width * 0.36
+  const cy = height * 0.5
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.9)'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 11
+
+  const radii = [24, 46, 68, 90]
+  for (const r of radii) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, -0.78, 0.78)
+    ctx.stroke()
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 function createGlassReflectionTexture() {
@@ -283,7 +331,7 @@ function createContactShadowTexture() {
   return new THREE.CanvasTexture(canvas)
 }
 
-export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, ref) {
+export const HeroLocker3D = forwardRef(function HeroLocker3D({ archRef, onWebGLFail }, ref) {
   const containerRef = useRef(null)
   const scrollProgressRef = useRef(0)
   const isMobileRef = useRef(typeof window !== 'undefined' ? window.innerWidth < 768 : false)
@@ -386,10 +434,8 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       () => {}
     )
 
-    // Long-lens camera (~22 FOV)
+    // Front-facing level camera (~22 FOV)
     const camera = new THREE.PerspectiveCamera(22, 1, 0.05, 45)
-    const baseCamAngle = (20 * Math.PI) / 180
-    const baseCamDist = 8.4
 
     // Lighting setup: strong key upper-left, weak fill right, thin rim behind
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.35)
@@ -435,8 +481,14 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
     const doorAOTex = createDoorAOTexture()
 
-    const screenTexture = createScreenTexture(() => renderIfStatic())
-    screenTexture.anisotropy = maxAnisotropy
+    const { lockedTex: screenLockedTex, unlockedTex: screenUnlockedTex } = createScreenTextures(
+      () => renderIfStatic()
+    )
+    screenLockedTex.anisotropy = maxAnisotropy
+    screenUnlockedTex.anisotropy = maxAnisotropy
+
+    const contactlessTex = createContactlessSymbolTexture()
+    contactlessTex.anisotropy = maxAnisotropy
 
     const glassReflectionTex = createGlassReflectionTexture()
 
@@ -507,28 +559,45 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       metalness: 0.24,
     })
 
-    const metalKeyMat = new THREE.MeshStandardMaterial({
+    const readerMat = new THREE.MeshStandardMaterial({
+      color: 0x121418,
+      roughness: 0.34,
+      metalness: 0.18,
+    })
+
+    const contactlessMat = new THREE.MeshBasicMaterial({
+      map: contactlessTex,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+
+    const ledHousingMat = new THREE.MeshStandardMaterial({
       color: 0xc5ccd5,
       roughness: 0.24,
       metalness: 0.9,
     })
 
-    const keySlotMat = new THREE.MeshStandardMaterial({
-      color: 0x14171c,
-      roughness: 0.6,
-      metalness: 0.2,
-    })
-
     const ledRingMat = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x22c55e,
-      emissiveIntensity: 0.95,
+      color: LOCKED_LED_COLOR.clone(),
+      emissive: LOCKED_LED_COLOR.clone(),
+      emissiveIntensity: 1.0,
       roughness: 0.25,
       metalness: 0.1,
     })
 
+    const cardMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.26,
+      metalness: 0.02,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.2,
+      transparent: true,
+      opacity: 0,
+    })
+
     const screenMat = new THREE.MeshBasicMaterial({
-      map: screenTexture,
+      map: screenLockedTex,
       toneMapped: false,
     })
 
@@ -540,9 +609,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       toneMapped: false,
     })
 
-    // Build single locker body with real HOLLOW interior
+    // Build single locker body inside modelGroup so we can center via THREE.Box3
     const lockerGroup = new THREE.Group()
     scene.add(lockerGroup)
+
+    const modelGroup = new THREE.Group()
+    lockerGroup.add(modelGroup)
 
     const doorSize = 1.62
     const doorGap = 0.016
@@ -574,9 +646,11 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       carcassMat,
       plinthMat,
       bezelMat,
-      metalKeyMat,
-      keySlotMat,
+      readerMat,
+      contactlessMat,
+      ledHousingMat,
       ledRingMat,
+      cardMat,
       screenMat,
       glassReflectionMat,
     ]
@@ -586,7 +660,9 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       grainTex,
       doorAOTex,
       interiorShadeTex,
-      screenTexture,
+      screenLockedTex,
+      screenUnlockedTex,
+      contactlessTex,
       glassReflectionTex,
     ]
 
@@ -597,19 +673,19 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
     const topRim = new THREE.Mesh(rimStripH, carcassMat)
     topRim.position.set(0, bankCenterY + innerH / 2 - wallT / 2, cavityFrontZ)
-    lockerGroup.add(topRim)
+    modelGroup.add(topRim)
 
     const botRim = new THREE.Mesh(rimStripH, carcassMat)
     botRim.position.set(0, bankCenterY - innerH / 2 + wallT / 2, cavityFrontZ)
-    lockerGroup.add(botRim)
+    modelGroup.add(botRim)
 
     const leftRim = new THREE.Mesh(rimStripV, carcassMat)
     leftRim.position.set(-innerW / 2 + wallT / 2, bankCenterY, cavityFrontZ)
-    lockerGroup.add(leftRim)
+    modelGroup.add(leftRim)
 
     const rightRim = new THREE.Mesh(rimStripV, carcassMat)
     rightRim.position.set(innerW / 2 - wallT / 2, bankCenterY, cavityFrontZ)
-    lockerGroup.add(rightRim)
+    modelGroup.add(rightRim)
 
     // 2. Real hollow matte-ivory interior walls (left, right, top, bottom, back)
     const cavW = innerW - wallT * 2
@@ -621,30 +697,30 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
     const backWall = new THREE.Mesh(backWallGeo, backWallMat)
     backWall.position.set(0, bankCenterY, cavityBackZ)
-    lockerGroup.add(backWall)
+    modelGroup.add(backWall)
 
     // Faint edge shading over the flat white back wall (fades out as camera gets close)
     const backShadeGeo = new THREE.PlaneGeometry(cavW, cavH)
     geometriesToDispose.push(backShadeGeo)
     const backShadeMesh = new THREE.Mesh(backShadeGeo, interiorShadeMat)
     backShadeMesh.position.set(0, bankCenterY, cavityBackZ + 0.022)
-    lockerGroup.add(backShadeMesh)
+    modelGroup.add(backShadeMesh)
 
     const leftWall = new THREE.Mesh(sideWallGeo, interiorWallMat)
     leftWall.position.set(-innerW / 2 + wallT / 2, bankCenterY, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(leftWall)
+    modelGroup.add(leftWall)
 
     const rightWall = new THREE.Mesh(sideWallGeo, interiorWallMat)
     rightWall.position.set(innerW / 2 - wallT / 2, bankCenterY, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(rightWall)
+    modelGroup.add(rightWall)
 
     const topWall = new THREE.Mesh(horizWallGeo, interiorWallMat)
     topWall.position.set(0, bankCenterY + innerH / 2 - wallT / 2, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(topWall)
+    modelGroup.add(topWall)
 
     const botWall = new THREE.Mesh(horizWallGeo, interiorWallMat)
     botWall.position.set(0, bankCenterY - innerH / 2 + wallT / 2, cavityFrontZ - cavityDepth / 2)
-    lockerGroup.add(botWall)
+    modelGroup.add(botWall)
 
     // Subtle edge-shade strips on the interior side walls (desktop only for mobile perf)
     const sideShadeGeo = new THREE.PlaneGeometry(cavityDepth, cavH)
@@ -654,12 +730,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       const leftShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
       leftShade.rotation.y = Math.PI / 2
       leftShade.position.set(-innerW / 2 + wallT + 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
-      lockerGroup.add(leftShade)
+      modelGroup.add(leftShade)
 
       const rightShade = new THREE.Mesh(sideShadeGeo, interiorShadeMat)
       rightShade.rotation.y = -Math.PI / 2
       rightShade.position.set(innerW / 2 - wallT - 0.002, bankCenterY, cavityFrontZ - cavityDepth / 2)
-      lockerGroup.add(rightShade)
+      modelGroup.add(rightShade)
     } else {
       backShadeMesh.visible = false
     }
@@ -670,7 +746,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     geometriesToDispose.push(shelfGeo)
     const shelfMesh = new THREE.Mesh(shelfGeo, interiorWallMat)
     shelfMesh.position.set(0, bankCenterY - 0.24, cavityBackZ + shelfDepth / 2 + 0.01)
-    lockerGroup.add(shelfMesh)
+    modelGroup.add(shelfMesh)
 
     const shelfEdgeGeo = new THREE.PlaneGeometry(cavW, 0.014)
     const shelfEdgeMat = new THREE.MeshBasicMaterial({
@@ -684,12 +760,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     materialsToDispose.push(shelfEdgeMat)
     const shelfEdge = new THREE.Mesh(shelfEdgeGeo, shelfEdgeMat)
     shelfEdge.position.set(0, bankCenterY - 0.24 - 0.019, cavityBackZ + shelfDepth + 0.012)
-    lockerGroup.add(shelfEdge)
+    modelGroup.add(shelfEdge)
 
     // Soft warm interior light (fades up as door opens 25-60%)
     const interiorLight = new THREE.PointLight(0xffe6bf, 0, 3.6, 1.4)
     interiorLight.position.set(0, bankCenterY + cavH / 2 - 0.16, cavityFrontZ - 0.35)
-    lockerGroup.add(interiorLight)
+    modelGroup.add(interiorLight)
 
     // 3. Light oak wood surround frame (top, bottom, left, right — fine sharp edges)
     const edgeRadius = 0.005
@@ -707,25 +783,25 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     leftOak.position.set(-innerW / 2 - frameThick / 2, bankCenterY, frameOverhang / 2)
     leftOak.castShadow = true
     leftOak.receiveShadow = true
-    lockerGroup.add(leftOak)
+    modelGroup.add(leftOak)
 
     const rightOak = new THREE.Mesh(sideOakGeo, oakMat)
     rightOak.position.set(innerW / 2 + frameThick / 2, bankCenterY, frameOverhang / 2)
     rightOak.castShadow = true
     rightOak.receiveShadow = true
-    lockerGroup.add(rightOak)
+    modelGroup.add(rightOak)
 
     const topOak = new THREE.Mesh(horizOakGeo, oakMat)
     topOak.position.set(0, bankCenterY + innerH / 2 + frameThick / 2, frameOverhang / 2)
     topOak.castShadow = true
     topOak.receiveShadow = true
-    lockerGroup.add(topOak)
+    modelGroup.add(topOak)
 
     const bottomOak = new THREE.Mesh(horizOakGeo, oakMat)
     bottomOak.position.set(0, bankCenterY - innerH / 2 - frameThick / 2, frameOverhang / 2)
     bottomOak.castShadow = true
     bottomOak.receiveShadow = true
-    lockerGroup.add(bottomOak)
+    modelGroup.add(bottomOak)
 
     // 4. Slim recessed dark plinth + subtle under-frame AO band
     const outerW = innerW + frameThick * 2
@@ -738,7 +814,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     plinthMesh.position.set(0, bankCenterY - outerH / 2 - plinthH / 2, -plinthRecess / 2)
     plinthMesh.castShadow = true
     plinthMesh.receiveShadow = true
-    lockerGroup.add(plinthMesh)
+    modelGroup.add(plinthMesh)
 
     const underFrameAOGeo = new THREE.BoxGeometry(plinthW + 0.01, 0.028, plinthD + 0.01)
     const underFrameAOMat = new THREE.MeshBasicMaterial({
@@ -751,14 +827,14 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     if (!mobileAtInit) {
       const underFrameAO = new THREE.Mesh(underFrameAOGeo, underFrameAOMat)
       underFrameAO.position.set(0, bankCenterY - outerH / 2 - 0.014, -plinthRecess / 2)
-      lockerGroup.add(underFrameAO)
+      modelGroup.add(underFrameAO)
     }
 
     // 5. HINGED DOOR GROUP (pivots cleanly on its left edge)
     const doorZ = cabinetDepth / 2 - 0.02
     const doorPivot = new THREE.Group()
     doorPivot.position.set(-doorSize / 2, bankCenterY, doorZ)
-    lockerGroup.add(doorPivot)
+    modelGroup.add(doorPivot)
 
     const doorCenterX = doorSize / 2
     const localFrontZ = doorDepth / 2
@@ -804,49 +880,69 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     glassMesh.position.set(doorCenterX, 0, localFrontZ + 0.0126)
     doorPivot.add(glassMesh)
 
-    // Small brushed-metal key lock to the left of the touchscreen
-    const lockX = doorCenterX - 0.585
-    const lockY = 0.04
-    const lockRingGeo = new THREE.CylinderGeometry(0.054, 0.058, 0.018, 28)
-    const lockCoreGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.022, 28)
-    const keySlotGeo = new THREE.BoxGeometry(0.009, 0.036, 0.025)
-    geometriesToDispose.push(lockRingGeo, lockCoreGeo, keySlotGeo)
+    // 6. Flush black card reader (vertical rounded rectangle) with contactless symbol left of screen
+    const readerX = doorCenterX - 0.56
+    const readerY = 0.04
+    const readerW = 0.165
+    const readerH = 0.245
+    const readerD = 0.012
+    const readerGeo = new RoundedBoxGeometry(readerW, readerH, readerD, 2, 0.018)
+    const contactlessGeo = new THREE.PlaneGeometry(readerW * 0.85, readerH * 0.85)
+    geometriesToDispose.push(readerGeo, contactlessGeo)
 
-    const lockRing = new THREE.Mesh(lockRingGeo, metalKeyMat)
-    lockRing.rotation.x = Math.PI / 2
-    lockRing.position.set(lockX, lockY, localFrontZ + 0.006)
-    doorPivot.add(lockRing)
+    const readerMesh = new THREE.Mesh(readerGeo, readerMat)
+    readerMesh.position.set(readerX, readerY, localFrontZ + 0.002)
+    doorPivot.add(readerMesh)
 
-    const lockCore = new THREE.Mesh(lockCoreGeo, metalKeyMat)
-    lockCore.rotation.x = Math.PI / 2
-    lockCore.position.set(lockX, lockY, localFrontZ + 0.008)
-    doorPivot.add(lockCore)
+    const contactlessMesh = new THREE.Mesh(contactlessGeo, contactlessMat)
+    contactlessMesh.position.set(readerX, readerY, localFrontZ + 0.0085)
+    doorPivot.add(contactlessMesh)
 
-    const keySlot = new THREE.Mesh(keySlotGeo, keySlotMat)
-    keySlot.position.set(lockX, lockY, localFrontZ + 0.01)
-    doorPivot.add(keySlot)
-
-    // Small green LED ring below the lock
-    const ledY = -0.145
-    const ledHousingGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.011, 24)
-    const ledRingGeo = new THREE.TorusGeometry(0.031, 0.007, 12, 28)
+    // 7. Small status LED below the card reader (red when locked, green when unlocked)
+    const ledY = readerY - 0.185
+    const ledHousingGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.01, 24)
+    const ledRingGeo = new THREE.TorusGeometry(0.026, 0.0065, 12, 28)
     geometriesToDispose.push(ledHousingGeo, ledRingGeo)
 
-    const ledHousing = new THREE.Mesh(ledHousingGeo, metalKeyMat)
+    const ledHousing = new THREE.Mesh(ledHousingGeo, ledHousingMat)
     ledHousing.rotation.x = Math.PI / 2
-    ledHousing.position.set(lockX, ledY, localFrontZ + 0.003)
+    ledHousing.position.set(readerX, ledY, localFrontZ + 0.002)
     doorPivot.add(ledHousing)
 
     const ledRing = new THREE.Mesh(ledRingGeo, ledRingMat)
-    ledRing.position.set(lockX, ledY, localFrontZ + 0.0095)
+    ledRing.position.set(readerX, ledY, localFrontZ + 0.008)
     doorPivot.add(ledRing)
 
+    // Center the entire locker via THREE.Box3 BEFORE adding the floating access card
+    modelGroup.updateMatrixWorld(true)
+    const lockerBox = new THREE.Box3().setFromObject(modelGroup)
+    const boxCenter = new THREE.Vector3()
+    const boxSize = new THREE.Vector3()
+    lockerBox.getCenter(boxCenter)
+    lockerBox.getSize(boxSize)
+    modelGroup.position.sub(boxCenter)
+
+    const cavityCenterY = bankCenterY - boxCenter.y
+    const shiftedBackZ = cavityBackZ - boxCenter.z
+
+    // Plain white access card (taps reader right before door opens)
+    const tapTargetX = doorPivot.position.x + readerX - boxCenter.x
+    const tapTargetY = doorPivot.position.y + readerY - boxCenter.y
+    const tapTargetZ = doorPivot.position.z + localFrontZ + 0.026 - boxCenter.z
+
+    const cardGeo = new RoundedBoxGeometry(0.18, 0.28, 0.008, 2, 0.014)
+    geometriesToDispose.push(cardGeo)
+    const accessCard = new THREE.Mesh(cardGeo, cardMat)
+    accessCard.castShadow = true
+    accessCard.visible = false
+    lockerGroup.add(accessCard)
+
     // Soft contact shadow centred under the plinth on an invisible floor
-    const floorY = bankCenterY - outerH / 2 - plinthH - 0.085
+    const floorY = -boxSize.y / 2 - 0.06
     const contactShadowTex = createContactShadowTexture()
     texturesToDispose.push(contactShadowTex)
 
-    const contactShadowGeo = new THREE.PlaneGeometry(3.4, 2.5)
+    const contactShadowGeo = new THREE.PlaneGeometry(3.2, 2.2)
     geometriesToDispose.push(contactShadowGeo)
     const contactShadowMat = new THREE.MeshBasicMaterial({
       map: contactShadowTex,
@@ -861,36 +957,36 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     contactShadowMesh.position.set(0, floorY, 0)
     scene.add(contactShadowMesh)
 
-    // Compute resting pose — centered inside the neon blue arch on both desktop & mobile
+    // Compute camera distance & exact centered vertical view offset from the arch bounding box
     const computeRestPose = () => {
-      const w = container.clientWidth || window.innerWidth
-      const h = container.clientHeight || window.innerHeight
-      const mobile = isMobileRef.current
-      if (mobile) {
-        const aspect = Math.max(0.35, w / Math.max(1, h))
-        const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
-        const projectedLockerW = 2.22
-        const distFor60PctWidth = projectedLockerW / (1.2 * aspect * tanHalfFov)
-        const camDist = THREE.MathUtils.clamp(distFor60PctWidth, 10.5, 20.5)
-        const halfVisH = camDist * tanHalfFov
-        return {
-          lockerX: 0,
-          lockerY: -halfVisH * 0.08,
-          camDist,
-          camY: 0.22,
-          scale: 1,
+      const heroRect = container.getBoundingClientRect()
+      const w = Math.max(1, heroRect.width)
+      const h = Math.max(1, heroRect.height)
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
+
+      const archEl = archRef?.current
+      if (archEl) {
+        const archRect = archEl.getBoundingClientRect()
+        if (archRect.width > 0 && archRect.height > 0) {
+          const aspectRatioModel = boxSize.y / boxSize.x
+          // Equal arch margin on left and right, plus clearance above bottom scroll-down arrow
+          const maxH = isMobileRef.current ? archRect.height * 0.68 : archRect.height * 0.6
+          const targetWidthPx = Math.min(
+            archRect.width * 0.66,
+            maxH / aspectRatioModel
+          )
+          const visH = (boxSize.x * h) / Math.max(1, targetWidthPx)
+          const camDist = visH / (2 * tanHalfFov)
+          const heroCenterY = heroRect.top + h / 2
+          const verticalFactor = isMobileRef.current ? 0.45 : 0.53
+          const targetLockerCenterY = archRect.bottom - archRect.height * verticalFactor
+          const viewOffsetY = targetLockerCenterY - heroCenterY
+          return { camDist, viewOffsetY, w, h }
         }
       }
-      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(22 / 2))
-      const camDist = 9.7
-      const halfVisH = camDist * tanHalfFov
-      return {
-        lockerX: 0,
-        lockerY: -halfVisH * 0.34,
-        camDist,
-        camY: 0.14,
-        scale: 1,
-      }
+
+      const fallbackDist = isMobileRef.current ? 16 : 9.7
+      return { camDist: fallbackDist, viewOffsetY: h * 0.14, w, h }
     }
 
     let restPose = computeRestPose()
@@ -921,125 +1017,104 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
     const resizeObserver = new ResizeObserver(() => updateSize(false))
     resizeObserver.observe(container)
 
-    // Mouse tilt tracking (disabled on mobile for performance)
-    const targetMouse = { x: 0, y: 0 }
-    const currentMouse = { x: 0, y: 0 }
-
-    const onPointerMove = (e) => {
-      if (isMobileRef.current) return
-      targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1
-      targetMouse.y = (e.clientY / window.innerHeight) * 2 - 1
-    }
-    if (!mobileAtInit) {
-      window.addEventListener('pointermove', onPointerMove, { passive: true })
-    }
-
     // Reduced motion support
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     let prefersReduced = motionQuery.matches
 
-    const applySceneState = (p, floatSin, idleSway, mouseX, mouseY) => {
+    let isUnlockedState = false
+
+    const applySceneState = (p, floatSin) => {
       const mobile = isMobileRef.current
 
-      if (mobile) {
-        // Mobile (<768px): 150vh pin — turn to front, open door, and zoom into pure white opening
-        const t1 = smooth01(0.0, 0.22, p)
-        const t2 = smooth01(0.18, 0.58, p)
-        const t3 = smooth01(0.54, 0.92, p)
-        const activeWeight = 1 - t1
-        const floatY = floatSin * FLOAT_AMPLITUDE * activeWeight
+      // Strictly front-facing at rest (rotX=0, rotY=0), centered, level camera, small float only
+      lockerGroup.rotation.set(0, 0, 0)
+      lockerGroup.scale.setScalar(1)
 
-        lockerGroup.scale.setScalar(1)
-        const currentY = THREE.MathUtils.lerp(restPose.lockerY + floatY, 0, t1)
-        lockerGroup.position.set(0, currentY, 0)
-        lockerGroup.rotation.set(0, idleSway * activeWeight, 0)
-
-        doorPivot.rotation.y = t2 * DOOR_OPEN_RAD
-        interiorLight.intensity = t2 * 1.3 * (1 - t3)
-
-        const angle = THREE.MathUtils.lerp(baseCamAngle, 0, t1)
-        const dist = THREE.MathUtils.lerp(restPose.camDist, 0.65, t3)
-        const camY = THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(restPose.camY, bankCenterY, t1),
-          bankCenterY,
-          t3
-        )
-        const lookY = THREE.MathUtils.lerp(0, bankCenterY, Math.max(t1, t3))
-        const lookZ = THREE.MathUtils.lerp(0, cavityBackZ, t3)
-
-        camera.position.set(Math.sin(angle) * dist, camY, Math.cos(angle) * dist)
-        camera.lookAt(0, lookY, lookZ)
-
-        contactShadowMesh.position.set(0, floorY + currentY, 0)
-        contactShadowMesh.scale.setScalar(0.95)
-        contactShadowMat.opacity = 0.78 * (1 - smooth01(0.45, 0.78, p))
-        return
-      }
-
-      // Desktop scroll choreography (180vh pinned timeline):
-      // 0-25%: locker glides to centre, turns to face front, stops floating
-      // 25-60%: door swings open to 110 deg, faint interior shading ready
-      // 60-95%: camera zooms smoothly into opening until white fills ~85%+ of viewport
-      // As camera gets close, faint edge shading fades smoothly out to pure #FFFFFF
-      const t1 = smooth01(0.0, 0.25, p)
-      const t2 = smooth01(0.25, 0.6, p)
-      const t3 = smooth01(0.6, 0.96, p)
+      const t1 = smooth01(0.0, 0.16, p)
+      const cardIn = smooth01(0.08, 0.23, p)
+      const cardOut = smooth01(0.28, 0.38, p)
+      const t2 = smooth01(0.32, 0.65, p)
+      const t3 = smooth01(0.62, mobile ? 0.92 : 0.96, p)
       const shadeFade = smooth01(0.65, 0.92, p)
 
-      const idleWeight = 1 - t1
-      const floatY = floatSin * FLOAT_AMPLITUDE * idleWeight
-      const lockerX = 0
-      const lockerY = THREE.MathUtils.lerp(restPose.lockerY + floatY, 0, t1)
+      const floatWeight = 1 - t1
+      const floatY = floatSin * FLOAT_AMPLITUDE * floatWeight
+      lockerGroup.position.set(0, floatY, 0)
 
-      lockerGroup.scale.setScalar(1)
-      lockerGroup.position.set(lockerX, lockerY, 0)
+      // Smoothly center view offset back to 0 during 0-16% before card tap & zoom
+      const currentOffsetY = restPose.viewOffsetY * (1 - t1)
+      if (Math.abs(currentOffsetY) > 0.25) {
+        camera.setViewOffset(
+          restPose.w,
+          restPose.h,
+          0,
+          -currentOffsetY,
+          restPose.w,
+          restPose.h
+        )
+      } else {
+        camera.clearViewOffset()
+      }
 
-      const rotY = THREE.MathUtils.clamp(
-        (idleSway + mouseX * MOUSE_TILT_Y) * idleWeight,
-        -MAX_SWAY_RAD,
-        MAX_SWAY_RAD
-      )
-      const rotX = THREE.MathUtils.clamp(
-        mouseY * MOUSE_TILT_X * idleWeight,
-        -MAX_SWAY_RAD,
-        MAX_SWAY_RAD
-      )
-      lockerGroup.rotation.set(rotX, rotY, 0)
+      // Access card slides in (0.08-0.23), taps reader (0.24), slides away (0.28-0.38)
+      const cardAlpha = cardIn * (1 - cardOut)
+      if (cardAlpha > 0.01 && p > 0.06 && p < 0.42) {
+        accessCard.visible = true
+        cardMat.opacity = Math.min(1, smooth01(0.08, 0.13, p) * (1 - smooth01(0.33, 0.38, p)))
+        const slideOffset = 1 - cardIn + cardOut
+        accessCard.position.set(
+          tapTargetX - slideOffset * 0.65,
+          tapTargetY - slideOffset * 0.18,
+          tapTargetZ + slideOffset * 0.42
+        )
+        accessCard.rotation.set(
+          slideOffset * 0.15,
+          slideOffset * 0.42,
+          slideOffset * 0.18
+        )
+      } else {
+        accessCard.visible = false
+        cardMat.opacity = 0
+      }
 
-      // Door swings open on left hinge to 110 degrees
+      // Toggle LED (red <-> green) and screen ("Tap your card" <-> "Unlocked") right at tap (p >= 0.23)
+      const shouldBeUnlocked = p >= 0.23
+      if (shouldBeUnlocked !== isUnlockedState) {
+        isUnlockedState = shouldBeUnlocked
+        const nextLedColor = isUnlockedState ? UNLOCKED_LED_COLOR : LOCKED_LED_COLOR
+        ledRingMat.color.copy(nextLedColor)
+        ledRingMat.emissive.copy(nextLedColor)
+        screenMat.map = isUnlockedState ? screenUnlockedTex : screenLockedTex
+        screenMat.needsUpdate = true
+      }
+
+      // Door swings open on left hinge to 110 degrees AFTER card tap unlock
       doorPivot.rotation.y = t2 * DOOR_OPEN_RAD
       interiorLight.intensity = THREE.MathUtils.lerp(0, 1.4, t2) * (1 - shadeFade)
 
-      // Faint edge shading fades out completely as camera zooms close into the opening
-      interiorShadeMat.opacity = 1 - shadeFade
+      // Faint interior edge shading fades out as camera gets close
+      interiorShadeMat.opacity = mobile ? 0 : 1 - shadeFade
       shelfEdgeMat.opacity = 0.1 * (1 - shadeFade)
 
-      // Camera orbit to front (0-25%), then zoom inside opening (60-96%)
-      const angle = THREE.MathUtils.lerp(baseCamAngle, 0, t1)
-      const dist = THREE.MathUtils.lerp(restPose.camDist, 0.55, t3)
-      const camY = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(restPose.camY, bankCenterY, t1),
-        bankCenterY,
-        t3
-      )
-      const lookX = 0
-      const lookY = THREE.MathUtils.lerp(0, bankCenterY, Math.max(t1, t3))
-      const lookZ = THREE.MathUtils.lerp(0, cavityBackZ, t3)
+      // Level centered camera zooming straight into the hollow opening
+      const dist = THREE.MathUtils.lerp(restPose.camDist, mobile ? 0.65 : 0.55, t3)
+      const camY = THREE.MathUtils.lerp(0, cavityCenterY, t3)
+      const lookZ = THREE.MathUtils.lerp(0, shiftedBackZ, t3)
 
-      camera.position.set(Math.sin(angle) * dist, camY, Math.cos(angle) * dist)
-      camera.lookAt(lookX, lookY, lookZ)
+      camera.position.set(0, camY, dist)
+      camera.lookAt(0, camY, lookZ)
 
-      // Contact shadow tracks locker horizontally, softens as locker rises & fades during zoom
+      // Contact shadow directly centered below plinth, fading gently on rise & zoom
       const lift = (floatSin + 1) * 0.5
-      const shadowScale = THREE.MathUtils.lerp(1.0, 0.9, lift * idleWeight)
-      contactShadowMesh.position.set(lockerX, floorY + lockerY - floatY, 0)
+      const shadowScale = THREE.MathUtils.lerp(1.0, 0.9, lift * floatWeight)
+      contactShadowMesh.position.set(0, floorY, 0)
       contactShadowMesh.scale.set(shadowScale, shadowScale, 1)
       contactShadowMat.opacity =
-        THREE.MathUtils.lerp(0.92, 0.62, lift * idleWeight) * (1 - smooth01(0.55, 0.85, p))
+        THREE.MathUtils.lerp(0.92, 0.65, lift * floatWeight) * (1 - smooth01(0.5, 0.82, p))
     }
 
     const renderStaticFrame = () => {
-      applySceneState(0, 0, 0, 0, 0)
+      applySceneState(0, 0)
       renderer.render(scene, camera)
     }
 
@@ -1066,12 +1141,8 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
 
       const phase = (elapsed / FLOAT_PERIOD_SEC) * Math.PI * 2
       const sinVal = Math.sin(phase)
-      const idleSway = Math.sin(phase * 0.5) * BASE_SWAY_RAD
 
-      currentMouse.x += (targetMouse.x - currentMouse.x) * Math.min(1, dt * 3.8)
-      currentMouse.y += (targetMouse.y - currentMouse.y) * Math.min(1, dt * 3.8)
-
-      applySceneState(scrollProgressRef.current, sinVal, idleSway, currentMouse.x, currentMouse.y)
+      applySceneState(scrollProgressRef.current, sinVal)
       renderer.render(scene, camera)
       rafId = requestAnimationFrame(animate)
     }
@@ -1130,7 +1201,6 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
       resizeObserver.disconnect()
       intersectionObserver.disconnect()
       canvas.removeEventListener('webglcontextlost', onContextLost, false)
-      window.removeEventListener('pointermove', onPointerMove)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       motionQuery.removeEventListener?.('change', onMotionChange)
 
@@ -1145,15 +1215,15 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
         container.removeChild(canvas)
       }
     }
-  }, [onWebGLFail])
+  }, [archRef, onWebGLFail])
 
   if (webglFailed) {
     return (
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-10 md:items-end md:pb-6 md:pt-0">
+      <div className="pointer-events-none absolute left-1/2 bottom-[92px] h-[62%] w-[min(84%,320px)] -translate-x-1/2 flex items-end justify-center pb-4 md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)] md:pb-6">
         <img
           src="/images/locker.png"
           alt="Anuadi digital locker"
-          className="block h-auto w-[68vw] max-w-[280px] select-none object-contain md:w-full md:max-w-[380px]"
+          className="block h-auto w-[66%] select-none object-contain"
         />
       </div>
     )
@@ -1162,7 +1232,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ onWebGLFail }, re
   return (
     <div
       ref={containerRef}
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute left-1/2 top-0 h-full w-full -translate-x-1/2"
     />
   )
 })
