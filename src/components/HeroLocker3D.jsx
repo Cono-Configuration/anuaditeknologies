@@ -202,51 +202,6 @@ function createNumberAtlasTexture(labels, onFontRefresh) {
   return { tex, cols, rows }
 }
 
-function createFloorTexture(mobile) {
-  const size = mobile ? 256 : 512
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')
-
-  ctx.fillStyle = '#C8CFD8'
-  ctx.fillRect(0, 0, size, size)
-
-  // Subtle architectural stone speckle
-  const imgData = ctx.getImageData(0, 0, size, size)
-  const data = imgData.data
-  let seed = 4219
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647
-    return (seed - 1) / 2147483646
-  }
-  for (let i = 0; i < data.length; i += 4) {
-    const jitter = Math.floor((rand() - 0.5) * 14)
-    data[i] = Math.min(255, Math.max(0, data[i] + jitter))
-    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + jitter))
-    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + jitter))
-  }
-  ctx.putImageData(imgData, 0, 0)
-
-  // Subtle architectural slab expansion seams
-  ctx.strokeStyle = 'rgba(130, 142, 158, 0.28)'
-  ctx.lineWidth = Math.max(1, size / 256)
-  ctx.strokeRect(0, 0, size, size)
-  ctx.beginPath()
-  ctx.moveTo(size / 2, 0)
-  ctx.lineTo(size / 2, size)
-  ctx.moveTo(0, size / 2)
-  ctx.lineTo(size, size / 2)
-  ctx.stroke()
-
-  const tex = new CanvasTexture(canvas)
-  tex.colorSpace = SRGBColorSpace
-  tex.wrapS = RepeatWrapping
-  tex.wrapT = RepeatWrapping
-  tex.repeat.set(9, 6)
-  return tex
-}
-
 function createContactlessSymbolTexture(mobile) {
   const s = mobile ? 0.5 : 1
   const width = Math.round(256 * s)
@@ -416,15 +371,55 @@ function createWallPlinthShadowTexture(mobile) {
 
   ctx.clearRect(0, 0, width, height)
 
-  const grad = ctx.createLinearGradient(0, height * 0.15, 0, height)
-  grad.addColorStop(0, 'rgba(16, 28, 46, 0.36)')
-  grad.addColorStop(0.35, 'rgba(16, 28, 46, 0.18)')
-  grad.addColorStop(0.75, 'rgba(16, 28, 46, 0.05)')
-  grad.addColorStop(1, 'rgba(16, 28, 46, 0)')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, width, height)
+  // Layer 1: wide soft ambient floor falloff directly beneath and slightly ahead of the plinth
+  ctx.save()
+  ctx.translate(width * 0.5, height * 0.44)
+  ctx.scale(1, 0.36)
+  const ambientGrad = ctx.createRadialGradient(0, 0, width * 0.14, 0, 0, width * 0.48)
+  ambientGrad.addColorStop(0, 'rgba(14, 20, 30, 0.42)')
+  ambientGrad.addColorStop(0.55, 'rgba(14, 20, 30, 0.24)')
+  ambientGrad.addColorStop(0.82, 'rgba(14, 20, 30, 0.08)')
+  ambientGrad.addColorStop(1, 'rgba(14, 20, 30, 0)')
+  ctx.fillStyle = ambientGrad
+  ctx.beginPath()
+  ctx.arc(0, 0, width * 0.48, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
 
-  return new CanvasTexture(canvas)
+  // Layer 2: full-width rectangular contact crease hugging the entire plinth front edge
+  const creaseLeft = width * 0.075
+  const creaseRight = width * 0.925
+  const creaseCenterY = height * 0.36
+  const creaseRadiusY = height * 0.16
+
+  const horizMask = ctx.createLinearGradient(0, 0, width, 0)
+  horizMask.addColorStop(0, 'rgba(10, 14, 22, 0)')
+  horizMask.addColorStop(0.08, 'rgba(10, 14, 22, 0.58)')
+  horizMask.addColorStop(0.5, 'rgba(10, 14, 22, 0.62)')
+  horizMask.addColorStop(0.92, 'rgba(10, 14, 22, 0.58)')
+  horizMask.addColorStop(1, 'rgba(10, 14, 22, 0)')
+
+  const vertGrad = ctx.createLinearGradient(0, creaseCenterY - creaseRadiusY * 0.5, 0, creaseCenterY + creaseRadiusY * 1.45)
+  vertGrad.addColorStop(0, 'rgba(10, 14, 22, 0.05)')
+  vertGrad.addColorStop(0.28, 'rgba(10, 14, 22, 0.65)')
+  vertGrad.addColorStop(0.62, 'rgba(10, 14, 22, 0.22)')
+  vertGrad.addColorStop(1, 'rgba(10, 14, 22, 0)')
+
+  const tmp = document.createElement('canvas')
+  tmp.width = width
+  tmp.height = height
+  const tctx = tmp.getContext('2d')
+  tctx.fillStyle = horizMask
+  tctx.fillRect(0, 0, width, height)
+  tctx.globalCompositeOperation = 'source-in'
+  tctx.fillStyle = vertGrad
+  tctx.fillRect(creaseLeft * 0.4, 0, creaseRight * 1.1, height)
+
+  ctx.drawImage(tmp, 0, 0)
+
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  return tex
 }
 
 export const HeroLocker3D = forwardRef(function HeroLocker3D(
@@ -472,7 +467,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     isMobileRef.current = mobileAtInit
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.setPixelRatio(dpr)
-    renderer.setClearColor(0x13243b, 1)
+    renderer.setClearColor(0x000000, 0)
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = PCFShadowMap
     renderer.shadowMap.autoUpdate = false
@@ -497,28 +492,27 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     canvas.addEventListener('webglcontextlost', onContextLost, false)
 
     const scene = new Scene()
-    scene.background = new Color(0xd8dde4)
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
     const texAnisotropy = Math.min(mobileAtInit ? 4 : 8, maxAnisotropy)
 
     let isDisposed = false
     let renderIfStatic = () => {}
 
-    // Procedural RoomEnvironment eliminates blocking external HDRI download
+    // Procedural RoomEnvironment gives balanced warm specular fill without an external HDRI
     const pmremGenerator = new PMREMGenerator(renderer)
     const roomEnv = new RoomEnvironment()
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04)
     scene.environment = envTarget.texture
     if ('environmentIntensity' in scene) {
-      scene.environmentIntensity = 0.5
+      scene.environmentIntensity = 0.45
     }
     roomEnv.dispose()
 
-    const camera = new PerspectiveCamera(24, 1, 0.05, 65)
+    const camera = new PerspectiveCamera(22, 1, 0.15, 65)
 
-    // Soft architectural office lighting: upper-left key, cool ambient fill, ceiling rim wash
-    const keyLight = new DirectionalLight(0xfffcf5, 2.2)
-    keyLight.position.set(-5.8, 7.6, 8.2)
+    // Warm sunlit office lighting matching the room photo (left window beams + warm ceiling strip)
+    const keyLight = new DirectionalLight(0xfff1dc, 2.2)
+    keyLight.position.set(-5.2, 6.8, 7.6)
     keyLight.castShadow = true
     const shadowMapSize = mobileAtInit ? 512 : 1024
     keyLight.shadow.mapSize.width = shadowMapSize
@@ -533,12 +527,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     keyLight.shadow.radius = 4
     scene.add(keyLight)
 
-    const fillLight = new DirectionalLight(0xdbeafe, 0.52)
-    fillLight.position.set(7.5, 2.8, 4.5)
+    const fillLight = new DirectionalLight(0xf6ebd8, 0.65)
+    fillLight.position.set(6.8, 2.4, 4.8)
     scene.add(fillLight)
 
-    const rimLight = new DirectionalLight(0xffffff, 0.85)
-    rimLight.position.set(0.6, 6.2, -5.2)
+    const rimLight = new DirectionalLight(0xfff5e4, 0.95)
+    rimLight.position.set(0.4, 7.2, -3.5)
     scene.add(rimLight)
 
     // Responsive WebP oak textures (<= 512px mobile, <= 1024px desktop, hashed chunks)
@@ -557,8 +551,6 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     grainTex.anisotropy = texAnisotropy
 
     const doorAOTex = mobileAtInit ? null : createDoorAOTexture()
-    const floorTex = createFloorTexture(mobileAtInit)
-    floorTex.anisotropy = texAnisotropy
 
     const {
       lockedTex: screenLockedTex,
@@ -657,30 +649,12 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
       metalness: 0.1,
     })
 
-    const roomWallMat = new MeshStandardMaterial({
-      color: 0xe3e7ec,
-      roughness: 0.92,
-      metalness: 0.02,
-    })
-
-    const baseboardMat = new MeshStandardMaterial({
-      color: 0xc3cbd5,
-      roughness: 0.72,
-      metalness: 0.05,
-    })
-
-    const floorMat = new MeshStandardMaterial({
-      map: floorTex,
-      color: 0xe4e8ee,
-      roughness: 0.76,
-      metalness: 0.04,
-    })
-
     const bankShadowMat = new MeshBasicMaterial({
       map: bankShadowTex,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       depthWrite: false,
+      toneMapped: false,
     })
 
     const bezelMat = new MeshStandardMaterial({
@@ -806,9 +780,6 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
       doorAOMat,
       carcassMat,
       plinthMat,
-      roomWallMat,
-      baseboardMat,
-      floorMat,
       bankShadowMat,
       bezelMat,
       readerMat,
@@ -824,7 +795,6 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     const texturesToDispose = [
       grainTex,
       doorAOTex,
-      floorTex,
       interiorShadeTex,
       screenLockedTex,
       screenUnlockedTex,
@@ -928,32 +898,13 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
       wallGroup.add(underFrameAO)
     }
 
-    const roomWallGeo = new PlaneGeometry(42, 22)
-    const baseboardGeo = new BoxGeometry(42, 0.22, 0.04)
-    const floorGeo = new PlaneGeometry(42, 28)
-    const floorShadowStripGeo = new PlaneGeometry(bankOuterW + 0.8, 1.35)
-    geometriesToDispose.push(roomWallGeo, baseboardGeo, floorGeo, floorShadowStripGeo)
-
-    const roomWallZ = -cabinetDepth / 2 - 0.01
-    const roomWallMesh = new Mesh(roomWallGeo, roomWallMat)
-    roomWallMesh.position.set(0, floorY + 11, roomWallZ)
-    roomWallMesh.receiveShadow = true
-    wallGroup.add(roomWallMesh)
-
-    const baseboardMesh = new Mesh(baseboardGeo, baseboardMat)
-    baseboardMesh.position.set(0, floorY + 0.11, roomWallZ + 0.02)
-    baseboardMesh.receiveShadow = true
-    wallGroup.add(baseboardMesh)
-
-    const floorMesh = new Mesh(floorGeo, floorMat)
-    floorMesh.rotation.x = -Math.PI / 2
-    floorMesh.position.set(0, floorY, 5)
-    floorMesh.receiveShadow = true
-    wallGroup.add(floorMesh)
+    // Soft contact shadow directly under the plinth on transparent floor plane
+    const floorShadowStripGeo = new PlaneGeometry(bankOuterW + 1.25, 2.35)
+    geometriesToDispose.push(floorShadowStripGeo)
 
     const floorShadowStrip = new Mesh(floorShadowStripGeo, bankShadowMat)
     floorShadowStrip.rotation.x = -Math.PI / 2
-    floorShadowStrip.position.set(0, floorY + 0.002, cabinetDepth / 2 + 0.42)
+    floorShadowStrip.position.set(0.14, floorY + 0.002, cabinetDepth / 2 + 0.28)
     wallGroup.add(floorShadowStrip)
 
     // 4. Instanced oak doors, etched/badge numbers (001-014), and status LEDs
@@ -1172,13 +1123,13 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     const screenGeo = new PlaneGeometry(screenW, screenH)
     geometriesToDispose.push(screenGeo)
     const screenMesh = new Mesh(screenGeo, screenMat)
-    screenMesh.position.set(doorCenterX, 0, localFrontZ + 0.0115)
+    screenMesh.position.set(doorCenterX, 0, localFrontZ + 0.016)
     doorPivot.add(screenMesh)
 
     const glassGeo = new PlaneGeometry(screenW, screenH)
     geometriesToDispose.push(glassGeo)
     const glassMesh = new Mesh(glassGeo, glassReflectionMat)
-    glassMesh.position.set(doorCenterX, 0, localFrontZ + 0.0126)
+    glassMesh.position.set(doorCenterX, 0, localFrontZ + 0.0185)
     doorPivot.add(glassMesh)
 
     // Flush contactless card reader + red/green status LED left of the screen
@@ -1224,46 +1175,56 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     accessCard.visible = false
     wallGroup.add(accessCard)
 
-    // Compute camera rest pose inside panel slot and target zoomed pose on the hero door
+    // Compute camera rest pose standing the plinth cleanly on the office photo floor slot
     const computeCameraRig = () => {
       const heroRect = container.getBoundingClientRect()
       const w = Math.max(1, heroRect.width)
       const h = Math.max(1, heroRect.height)
       const mobile = isMobileRef.current
-      const tanHalfFov = Math.tan(MathUtils.degToRad(24 / 2))
+      const tanHalfFov = Math.tan(MathUtils.degToRad(22 / 2))
 
       const panelEl = panelRef?.current
-      let panelRect = panelEl?.getBoundingClientRect()
-      if (!panelRect || panelRect.width <= 0 || panelRect.height <= 0) {
-        panelRect = heroRect
+      let slotRect = panelEl?.getBoundingClientRect()
+      if (!slotRect || slotRect.width <= 0 || slotRect.height <= 0) {
+        slotRect = heroRect
       }
 
-      // Frame wall comfortably inside the panel box; mobile frames center 3+ bays clearly
-      const targetVisibleWallW = mobile ? 5.45 : 9.6
-      const visHAtPanelW = (targetVisibleWallW * h) / Math.max(1, panelRect.width)
-      const minVisHForWallH = (6.3 * h) / Math.max(1, panelRect.height)
-      const restVisH = mobile ? Math.max(visHAtPanelW, minVisHForWallH * 0.85) : Math.max(visHAtPanelW, minVisHForWallH)
+      // Fit the entire 5x3 locker cabinet cleanly inside the right (desktop) or lower (mobile) slot
+      const targetVisibleWallW = bankOuterW * (mobile ? 1.02 : 1.03)
+      const visHAtSlotW = (targetVisibleWallW * h) / Math.max(1, slotRect.width)
+      const totalModelH = bankOuterH + plinthH
+      const minVisHForWallH = (totalModelH * 1.03 * h) / Math.max(1, slotRect.height)
+      const restVisH = Math.max(visHAtSlotW, minVisHForWallH)
       const restDist = Math.max(9.5, restVisH / (2 * tanHalfFov))
 
-      // Subtle architectural angle showing depth, floor, and oak door seams
+      // Near-level camera matching the room photo's central horizontal skirting line
       const restCamPos = new Vector3(
-        mobile ? -1.1 : -2.55,
-        mobile ? 0.35 : 0.55,
+        mobile ? 0 : -0.32,
+        mobile ? 0.16 : 0.28,
         restDist
       )
-      const restLookAt = new Vector3(
-        mobile ? 0.05 : -0.05,
-        mobile ? -0.25 : -0.2,
-        0
-      )
+      const restLookAt = new Vector3(0, -plinthH * 0.5, 0)
 
-      const viewOffsetX = panelRect.left + panelRect.width / 2 - (heroRect.left + w / 2)
-      const viewOffsetY = panelRect.top + panelRect.height / 2 - (heroRect.top + h / 2)
+      const viewOffsetX = slotRect.left + slotRect.width / 2 - (heroRect.left + w / 2)
+      let viewOffsetY = slotRect.top + slotRect.height / 2 - (heroRect.top + h / 2)
+
+      // Project front bottom edge of the dark plinth to exact pixel Y and lock onto slotRect.bottom
+      camera.aspect = w / h
+      camera.position.copy(restCamPos)
+      camera.lookAt(restLookAt)
+      camera.setViewOffset(w, h, -viewOffsetX, -viewOffsetY, w, h)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+      const plinthCorner = new Vector3(0, floorY, plinthD / 2 - plinthRecess / 2).project(camera)
+      const projectedBottomPx = heroRect.top + ((1 - plinthCorner.y) * h) / 2
+      viewOffsetY += slotRect.bottom - projectedBottomPx
+      camera.clearViewOffset()
+      camera.updateProjectionMatrix()
 
       // Target distance when zoomed in directly on hero locker door (fullscreen)
-      const heroTargetVisW = mobile ? 2.55 : 3.25
+      const heroTargetVisW = mobile ? 2.05 : 3.25
       const heroVisHFromW = (heroTargetVisW * h) / Math.max(1, w)
-      const heroVisH = Math.max(heroVisHFromW, mobile ? 3.05 : 2.9)
+      const heroVisH = Math.max(heroVisHFromW, mobile ? 3.85 : 2.9)
       const heroDist = heroVisH / (2 * tanHalfFov)
 
       return {
@@ -1371,6 +1332,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
 
       doorPivot.rotation.y = tOpen * DOOR_OPEN_RAD
       interiorLight.intensity = MathUtils.lerp(0, 1.4, tOpen) * (1 - shadeFade)
+      bankShadowMat.opacity = 0.92 * (1 - smooth01(0.04, 0.3, p))
 
       if (interiorShadeMat) {
         interiorShadeMat.opacity = mobile ? 0 : 1 - shadeFade

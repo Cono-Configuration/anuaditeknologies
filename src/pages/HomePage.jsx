@@ -45,11 +45,11 @@ function LockerPoster({ visible }) {
       data-locker-poster
       src={lockerPosterUrl}
       alt="Anuadi smart oak locker wall with central card-access kiosk"
-      width={800}
-      height={566}
+      width={1024}
+      height={586}
       decoding="sync"
       fetchPriority="high"
-      className={`pointer-events-none h-full w-full select-none object-cover transition-opacity duration-200 delay-100 ease-out ${
+      className={`pointer-events-none absolute -top-[2%] -left-[6%] h-[106%] w-[117%] max-w-none select-none object-fill transition-opacity duration-200 delay-100 ease-out ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     />
@@ -94,6 +94,7 @@ const solutions = [
 export function HomePage() {
   const stageRef = useRef(null)
   const heroLayerRef = useRef(null)
+  const officeBgRef = useRef(null)
   const heroCopyRef = useRef(null)
   const panelSlotRef = useRef(null)
   const panelStageRef = useRef(null)
@@ -223,25 +224,12 @@ export function HomePage() {
     if (!isClient || !isPinnedMode) return
     const stageEl = stageRef.current
     const heroLayerEl = heroLayerRef.current
+    const officeBgEl = officeBgRef.current
     const copyEl = heroCopyRef.current
     const panelSlotEl = panelSlotRef.current
-    const panelStageEl = panelStageRef.current
     const arrowEl = scrollArrowRef.current
     const sec2El = section2Ref.current
-    if (!stageEl || !heroLayerEl || !copyEl || !panelSlotEl || !panelStageEl || !sec2El) return
-
-    const computeRestClip = (radiusPx) => {
-      const heroRect = heroLayerEl.getBoundingClientRect()
-      const slotRect = panelSlotEl.getBoundingClientRect()
-      if (heroRect.width <= 0 || heroRect.height <= 0 || slotRect.width <= 0 || slotRect.height <= 0) {
-        return `inset(0px 0px 0px 0px round ${radiusPx}px)`
-      }
-      const top = Math.max(0, Math.round(slotRect.top - heroRect.top))
-      const left = Math.max(0, Math.round(slotRect.left - heroRect.left))
-      const right = Math.max(0, Math.round(heroRect.right - slotRect.right))
-      const bottom = Math.max(0, Math.round(heroRect.bottom - slotRect.bottom))
-      return `inset(${top}px ${right}px ${bottom}px ${left}px round ${radiusPx}px)`
-    }
+    if (!stageEl || !heroLayerEl || !officeBgEl || !copyEl || !panelSlotEl || !sec2El) return
 
     const headItems = sec2El.querySelectorAll('[data-sec2-head]')
     const cardItems = sec2El.querySelectorAll('[data-sec2-card]')
@@ -249,13 +237,12 @@ export function HomePage() {
 
     const mm = gsap.matchMedia()
 
-    // Desktop (>= 768px): single pinned stage containing Split Hero and Section 2
+    // Desktop (>= 768px): single pinned stage containing Office Photo Hero and Section 2
     mm.add('(min-width: 768px)', () => {
-      const getRestClip = () => computeRestClip(16)
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
+      gsap.set(officeBgEl, { opacity: 1 })
       gsap.set(copyEl, { opacity: 1, x: 0, y: 0 })
       gsap.set(panelSlotEl, { opacity: 1 })
-      gsap.set(panelStageEl, { clipPath: getRestClip() })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 24 })
 
@@ -296,38 +283,39 @@ export function HomePage() {
         )
       }
 
-      // 0.00-0.28: left column copy fades out smoothly as right panel expands to fullscreen
+      // 0.00-0.22: left column copy fades out smoothly during camera zoom
       tl.to(
         copyEl,
         { opacity: 0, y: -24, ease: 'power2.out', duration: 0.22 },
         0
       )
-      tl.fromTo(
-        panelStageEl,
-        { clipPath: getRestClip },
-        { clipPath: 'inset(0px 0px 0px 0px round 0px)', ease: 'power2.inOut', duration: 0.28 },
-        0
+
+      // 0.04-0.34: office photo fades out smoothly during scroll zoom, before door opens (0.44)
+      tl.to(
+        officeBgEl,
+        { opacity: 0, ease: 'power1.out', duration: 0.3 },
+        0.04
       )
 
-      // 0.78-0.92: crossfade white hero locker interior straight into Section 2 (zero blank frame)
+      // 0.78-0.90: crossfade white hero locker interior straight into Section 2 (zero blank frame)
       tl.to(
         heroLayerEl,
-        { opacity: 0, ease: 'power1.inOut', duration: 0.14 },
+        { opacity: 0, ease: 'power1.inOut', duration: 0.12 },
         0.78
       )
 
-      // 0.76-0.90: heading & copy rise in smoothly inside the open white locker
+      // 0.75-0.91: heading & copy rise in smoothly inside the open white locker
       tl.to(
         headItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.025 },
-        0.76
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12, stagger: 0.02 },
+        0.75
       )
 
-      // 0.84-1.00: partnership cards stagger in and finish right as the pin releases at 100%
+      // 0.83-0.98: partnership cards stagger in and finish cleanly before pin releases at 100%
       tl.to(
         cardItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.05 },
-        0.84
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.11, stagger: 0.04 },
+        0.83
       )
 
       tl.to({}, { duration: 0 }, 1)
@@ -337,19 +325,18 @@ export function HomePage() {
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
         gsap.set(
-          [heroLayerEl, copyEl, panelSlotEl, panelStageEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,clipPath,pointerEvents' }
+          [heroLayerEl, officeBgEl, copyEl, panelSlotEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,pointerEvents' }
         )
       }
     })
 
-    // Mobile (< 768px): 175vh pin — top copy fades, panel expands, camera zooms, card taps, door opens & enters Section 2
+    // Mobile (< 768px): 175vh pin — top copy & office photo fade out before door opens, card taps & enters Section 2
     mm.add('(max-width: 767px)', () => {
-      const getRestClip = () => computeRestClip(14)
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
+      gsap.set(officeBgEl, { opacity: 1 })
       gsap.set(copyEl, { opacity: 1, y: 0 })
       gsap.set(panelSlotEl, { opacity: 1 })
-      gsap.set(panelStageEl, { clipPath: getRestClip() })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 20 })
 
@@ -394,25 +381,24 @@ export function HomePage() {
         { opacity: 0, y: -20, ease: 'power2.out', duration: 0.22 },
         0
       )
-      tl.fromTo(
-        panelStageEl,
-        { clipPath: getRestClip },
-        { clipPath: 'inset(0px 0px 0px 0px round 0px)', ease: 'power2.inOut', duration: 0.28 },
-        0
+      tl.to(
+        officeBgEl,
+        { opacity: 0, ease: 'power1.out', duration: 0.3 },
+        0.04
       )
       tl.to(
         heroLayerEl,
-        { opacity: 0, ease: 'power1.inOut', duration: 0.16 },
+        { opacity: 0, ease: 'power1.inOut', duration: 0.14 },
         0.76
       )
       tl.to(
         headItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.03 },
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12, stagger: 0.02 },
         0.74
       )
       tl.to(
         cardItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.16, stagger: 0.05 },
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12, stagger: 0.04 },
         0.82
       )
       tl.to({}, { duration: 0 }, 1)
@@ -422,8 +408,8 @@ export function HomePage() {
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
         gsap.set(
-          [heroLayerEl, copyEl, panelSlotEl, panelStageEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,clipPath,pointerEvents' }
+          [heroLayerEl, officeBgEl, copyEl, panelSlotEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,pointerEvents' }
         )
       }
     })
@@ -563,16 +549,29 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* 1. SPLIT HERO SECTION ON NAVY #102A4C */}
+        {/* 1. HERO SECTION OVER OFFICE WALL & FLOOR */}
         <section
           ref={heroLayerRef}
-          className={`flex flex-col justify-center overflow-hidden bg-[#102A4C] ${
+          className={`overflow-hidden bg-[#F4EFE8] ${
             isPinnedMode
               ? 'absolute top-0 inset-x-0 z-20 h-[calc(100svh-82px)]'
-              : 'relative z-20 min-h-[calc(100svh-82px)] py-8 md:py-10'
+              : 'relative z-20 h-[calc(100svh-82px)] min-h-[560px]'
           }`}
         >
-          {/* Expanding 3D locker canvas overlay (clipped to panelSlot rect at p=0; expands fullscreen on scroll) */}
+          {/* Real Office Photo Background (cover, anchored bottom centre) */}
+          <img
+            ref={officeBgRef}
+            src="/office_background.webp"
+            alt=""
+            aria-hidden="true"
+            width={1920}
+            height={916}
+            decoding="sync"
+            fetchPriority="high"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover object-bottom"
+          />
+
+          {/* Transparent 3D Locker Wall Canvas overlay (no panel clip) */}
           {isClient && isPinnedMode && (
             <div
               ref={panelStageRef}
@@ -595,47 +594,47 @@ export function HomePage() {
             </div>
           )}
 
-          {/* Split Content Container (no z-index so left copy sits at z-30 and right slot at z-10 cleanly around z-20 canvas) */}
-          <div className="site-container flex h-full w-full flex-col justify-between pt-4 pb-[76px] md:grid md:grid-cols-12 md:items-center md:gap-8 md:pt-6 md:pb-[84px] lg:gap-12">
-            {/* Left / Top Copy Column */}
-            <div ref={heroCopyRef} className="relative z-30 md:col-span-5">
-              <p className="font-display text-[0.72rem] font-bold tracking-[0.11em] uppercase text-[#E4B84A]">
-                Mumbai-based digital locker partner
-              </p>
-              <h1 className="mt-2.5 font-display text-[clamp(1.85rem,7.8vw,2.65rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white md:mt-3 md:text-[2.75rem] lg:text-[3.35rem]">
-                Smart locker services
-              </h1>
-              <p className="mt-3 max-w-[42ch] text-[0.92rem] leading-[1.58] text-[#D7E6F7] md:mt-4 md:text-[1.02rem]">
-                We deploy and manage card-access lockers for businesses
-              </p>
+          {/* Hero Wall Foreground (Left/Top copy & floor-anchored right/bottom locker alignment slot) */}
+          <div className="relative h-full w-full">
+            {/* Left / Top Copy sitting directly on the sunlit cream wall */}
+            <div className="relative z-30 mx-auto w-full max-w-[540px] px-5 pt-7 sm:px-6 sm:pt-8 md:absolute md:top-[42%] md:left-[clamp(56px,11.5vw,210px)] md:mx-0 md:w-[min(32.5vw,450px)] md:max-w-none md:-translate-y-1/2 md:px-0 md:pt-0 lg:left-[clamp(124px,12.8vw,225px)] lg:w-[min(33.5vw,465px)]">
+              <div ref={heroCopyRef}>
+                <p className="font-display text-[0.72rem] font-bold tracking-[0.11em] uppercase text-[#8A6714]">
+                  Mumbai-based digital locker partner
+                </p>
+                <h1 className="mt-2 font-display text-[clamp(1.8rem,7.6vw,2.45rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#102A4C] md:mt-2.5 md:text-[2.6rem] lg:text-[3.2rem] xl:text-[3.45rem]">
+                  Smart locker services
+                </h1>
+                <p className="mt-2.5 max-w-[40ch] text-[0.9rem] leading-[1.55] text-[#233952] md:mt-3.5 md:text-[1.02rem]">
+                  We deploy and manage card-access lockers for businesses
+                </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7 md:gap-3.5">
-                <Link
-                  to="/contact"
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#D4A42B] px-6 py-3 font-display text-[0.88rem] font-bold text-[#102A4C] transition-colors duration-200 hover:bg-[#E2B43B] md:px-7 md:text-[0.9rem]"
-                >
-                  Get in Touch
-                </Link>
-                <Link
-                  to="/projects"
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/35 bg-white/10 px-6 py-3 font-display text-[0.88rem] font-bold text-white transition-colors duration-200 hover:border-white/60 hover:bg-white/20 md:px-7 md:text-[0.9rem]"
-                >
-                  View Projects
-                </Link>
+                <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-6 md:gap-3.5">
+                  <Link
+                    to="/contact"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#D4A42B] px-5 py-2.5 font-display text-[0.86rem] font-bold text-[#102A4C] shadow-[0_6px_18px_rgba(16,42,76,0.12)] transition-colors duration-200 hover:bg-[#E2B43B] md:min-h-[48px] md:px-7 md:py-3 md:text-[0.9rem]"
+                  >
+                    Get in Touch
+                  </Link>
+                  <Link
+                    to="/projects"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-full border-2 border-[#102A4C] bg-white/30 px-5 py-2.5 font-display text-[0.86rem] font-bold text-[#102A4C] backdrop-blur-[2px] transition-colors duration-200 hover:bg-[#102A4C] hover:text-white md:min-h-[48px] md:px-7 md:py-3 md:text-[0.9rem]"
+                  >
+                    View Projects
+                  </Link>
+                </div>
               </div>
             </div>
 
-            {/* Right / Bottom Locker Wall Panel Slot (SSR poster -> expands smoothly on scroll) */}
-            <div className="relative z-10 mt-4 flex flex-1 items-center md:col-span-7 md:mt-0 md:h-[min(64svh,540px)] md:min-h-[320px]">
-              <div
-                ref={panelSlotRef}
-                data-panel-slot
-                className="relative h-full max-h-[340px] min-h-[210px] w-full overflow-hidden rounded-[14px] border border-white/15 bg-[#19283D] shadow-[0_24px_60px_rgba(5,12,24,0.45)] md:max-h-none md:rounded-2xl"
-              >
-                {(!posterHidden || !isPinnedMode) && (
-                  <LockerPoster visible={!isPinnedMode || !canvasReady} />
-                )}
-              </div>
+            {/* Unbordered Floor-Anchored Locker Alignment Slot (SSR transparent poster -> 3D canvas) */}
+            <div
+              ref={panelSlotRef}
+              data-panel-slot
+              className="hero-locker-slot pointer-events-none z-10"
+            >
+              {(!posterHidden || !isPinnedMode) && (
+                <LockerPoster visible={!isPinnedMode || !canvasReady} />
+              )}
             </div>
           </div>
 

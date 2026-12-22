@@ -218,3 +218,29 @@
     display: none;
   }
 }
+
+.hero-locker-slot {
+  position: absolute;
+  bottom: calc(max(100svh - 82px, 100vw * 916 / 1920) * 182 / 916);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(
+    92vw,
+    390px,
+    calc((100svh - 82px - max(calc(100svh - 82px), calc(100vw * 916 / 1920)) * 182 / 916 - 200px) * 1.582)
+  );
+  aspect-ratio: 856 / 541;
+}
+
+@media (min-width: 768px) {
+  .hero-locker-slot {
+    left: auto;
+    right: clamp(40px, 7vw, 140px);
+    transform: none;
+    width: min(
+      45vw,
+      800px,
+      calc((100svh - 82px - max(calc(100svh - 82px), calc(100vw * 916 / 1920)) * 182 / 916 - 56px) * 1.582)
+    );
+  }
+}
