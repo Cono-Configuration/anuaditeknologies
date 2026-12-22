@@ -423,19 +423,23 @@ function createWallPlinthShadowTexture(mobile) {
 }
 
 export const HeroLocker3D = forwardRef(function HeroLocker3D(
-  { panelRef, onWebGLFail, onFirstFrame, posterUrl },
+  { panelRef, bgRef, onWebGLFail, onFirstFrame, posterUrl },
   ref
 ) {
   const containerRef = useRef(null)
   const scrollProgressRef = useRef(0)
+  const walkProgressRef = useRef(0)
   const isMobileRef = useRef(typeof window !== 'undefined' ? window.innerWidth < 768 : false)
   const [webglFailed, setWebglFailed] = useState(
     () => typeof window !== 'undefined' && !hasWebGLSupport()
   )
 
   useImperativeHandle(ref, () => ({
-    setScrollProgress(p) {
-      scrollProgressRef.current = MathUtils.clamp(p, 0, 1)
+    setScrollProgress(p, walk) {
+      const clampedP = MathUtils.clamp(p, 0, 1)
+      scrollProgressRef.current = clampedP
+      walkProgressRef.current =
+        walk !== undefined ? MathUtils.clamp(walk, 0, 1) : smooth01(0, 0.34, clampedP)
     },
     isWebGLReady() {
       return !webglFailed && hasWebGLSupport()
@@ -1176,6 +1180,14 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     wallGroup.add(accessCard)
 
     // Compute camera rest pose standing the plinth cleanly on the office photo floor slot
+    const plinthFrontZ = plinthD / 2 - plinthRecess / 2
+    const plinthAnchorWorld = new Vector3(0, floorY, plinthFrontZ)
+    const wallLeftWorld = new Vector3(-bankOuterW / 2, floorY, plinthFrontZ)
+    const wallRightWorld = new Vector3(bankOuterW / 2, floorY, plinthFrontZ)
+    const projAnchor = new Vector3()
+    const projLeft = new Vector3()
+    const projRight = new Vector3()
+
     const computeCameraRig = () => {
       const heroRect = container.getBoundingClientRect()
       const w = Math.max(1, heroRect.width)
@@ -1215,9 +1227,21 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
       camera.setViewOffset(w, h, -viewOffsetX, -viewOffsetY, w, h)
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld(true)
-      const plinthCorner = new Vector3(0, floorY, plinthD / 2 - plinthRecess / 2).project(camera)
+      const plinthCorner = plinthAnchorWorld.clone().project(camera)
       const projectedBottomPx = heroRect.top + ((1 - plinthCorner.y) * h) / 2
       viewOffsetY += slotRect.bottom - projectedBottomPx
+
+      // Record exact resting projection of the floor-plinth line so background scales 1:1 with camera
+      camera.setViewOffset(w, h, -viewOffsetX, -viewOffsetY, w, h)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+      projAnchor.copy(plinthAnchorWorld).project(camera)
+      projLeft.copy(wallLeftWorld).project(camera)
+      projRight.copy(wallRightWorld).project(camera)
+      const restAnchorX = ((projAnchor.x + 1) * w) / 2
+      const restAnchorY = ((1 - projAnchor.y) * h) / 2
+      const restWallSpanPx = Math.max(1, ((projRight.x - projLeft.x) * w) / 2)
+
       camera.clearViewOffset()
       camera.updateProjectionMatrix()
 
@@ -1232,9 +1256,15 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
         h,
         restCamPos,
         restLookAt,
+        restDist,
+        invRestDist: 1 / restDist,
+        invHeroDist: 1 / heroDist,
         viewOffsetX,
         viewOffsetY,
         heroDist,
+        restAnchorX,
+        restAnchorY,
+        restWallSpanPx,
       }
     }
 
@@ -1276,19 +1306,19 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     const originVec = new Vector3(0, 0, 0)
     const insideLookVec = new Vector3(0, 0, cavityBackZ)
 
-    const applySceneState = (p, breathSin) => {
+    const applySceneState = (p) => {
       const mobile = isMobileRef.current
 
-      // 0.00-0.30: zoom smoothly from locker wall view into center hero door
-      const tZoom = smooth01(0.0, 0.3, p)
-      // 0.30-0.46: white access card taps reader
-      const cardIn = smooth01(0.3, 0.38, p)
-      const cardOut = smooth01(0.4, 0.48, p)
-      // 0.44-0.72: hero door swings open 110 degrees
-      const tOpen = smooth01(0.44, 0.72, p)
-      // 0.62-0.85: camera moves cleanly into flat white locker cavity before crossfade
-      const tEnter = smooth01(0.62, mobile ? 0.83 : 0.85, p)
-      const shadeFade = smooth01(0.62, 0.82, p)
+      // 0.00-0.34: camera walks forward along straight path toward center hero door (driven by GSAP easing)
+      const tZoom = walkProgressRef.current
+      // 0.35-0.49: white access card slides in and taps reader
+      const cardIn = smooth01(0.35, 0.42, p)
+      const cardOut = smooth01(0.44, 0.5, p)
+      // 0.47-0.74: hero door swings open 110 degrees
+      const tOpen = smooth01(0.47, 0.74, p)
+      // 0.64-0.86: camera moves cleanly into flat white locker cavity before crossfade
+      const tEnter = smooth01(0.64, mobile ? 0.84 : 0.86, p)
+      const shadeFade = smooth01(0.64, 0.82, p)
 
       const offsetX = rig.viewOffsetX * (1 - tZoom)
       const offsetY = rig.viewOffsetY * (1 - tZoom)
@@ -1300,9 +1330,9 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
 
       // Access card animation
       const cardAlpha = cardIn * (1 - cardOut)
-      if (cardAlpha > 0.01 && p > 0.28 && p < 0.5) {
+      if (cardAlpha > 0.01 && p > 0.33 && p < 0.52) {
         accessCard.visible = true
-        cardMat.opacity = Math.min(1, smooth01(0.3, 0.34, p) * (1 - smooth01(0.43, 0.48, p)))
+        cardMat.opacity = Math.min(1, smooth01(0.35, 0.38, p) * (1 - smooth01(0.46, 0.5, p)))
         const slideOffset = 1 - cardIn + cardOut
         accessCard.position.set(
           tapTargetX - slideOffset * 0.62,
@@ -1319,8 +1349,8 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
         cardMat.opacity = 0
       }
 
-      // Lock / Unlock state right at card tap (p >= 0.38)
-      const shouldBeUnlocked = p >= 0.38
+      // Lock / Unlock state right at card tap (p >= 0.42)
+      const shouldBeUnlocked = p >= 0.42
       if (shouldBeUnlocked !== isUnlockedState) {
         isUnlockedState = shouldBeUnlocked
         const nextLedColor = isUnlockedState ? UNLOCKED_LED_COLOR : LOCKED_LED_COLOR
@@ -1332,20 +1362,23 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
 
       doorPivot.rotation.y = tOpen * DOOR_OPEN_RAD
       interiorLight.intensity = MathUtils.lerp(0, 1.4, tOpen) * (1 - shadeFade)
-      bankShadowMat.opacity = 0.92 * (1 - smooth01(0.04, 0.3, p))
+      bankShadowMat.opacity = 0.92 * (1 - smooth01(0.32, 0.42, p))
 
       if (interiorShadeMat) {
         interiorShadeMat.opacity = mobile ? 0 : 1 - shadeFade
       }
       shelfEdgeMat.opacity = 0.1 * (1 - shadeFade)
 
-      // Smooth two-stage camera spline: wall rest pose -> front hero pose -> white interior cavity
-      const breathOffset = breathSin * 0.012 * (1 - tZoom)
+      // Smooth camera walk toward fixed locker wall: interpolate 1/z linearly in tZoom for steady visual approach
       heroFrontPos.set(0, 0, rig.heroDist)
 
       if (tEnter <= 0.0001) {
-        tempCamPos.lerpVectors(rig.restCamPos, heroFrontPos, tZoom)
-        tempCamPos.y += breathOffset
+        const invZ = MathUtils.lerp(rig.invRestDist, rig.invHeroDist, tZoom)
+        tempCamPos.set(
+          MathUtils.lerp(rig.restCamPos.x, 0, tZoom),
+          MathUtils.lerp(rig.restCamPos.y, 0, tZoom),
+          1 / invZ
+        )
         tempLookAt.lerpVectors(rig.restLookAt, originVec, tZoom)
       } else {
         insidePosVec.set(0, 0, mobile ? 0.34 : 0.3)
@@ -1355,10 +1388,39 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
 
       camera.position.copy(tempCamPos)
       camera.lookAt(tempLookAt)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld(true)
+
+      // Synchronize 2D office background scale, floor plinth anchor, and subtle close-up blur from live projection
+      const bgEl = bgRef?.current
+      if (bgEl && tEnter <= 0.0001) {
+        if (tZoom <= 0.0001) {
+          bgEl.style.transformOrigin = '50% 50%'
+          bgEl.style.transform = 'translate3d(0px, 0px, 0px) scale(1)'
+          bgEl.style.filter = 'none'
+        } else {
+          projAnchor.copy(plinthAnchorWorld).project(camera)
+          projLeft.copy(wallLeftWorld).project(camera)
+          projRight.copy(wallRightWorld).project(camera)
+
+          const currAnchorX = ((projAnchor.x + 1) * rig.w) / 2
+          const currAnchorY = ((1 - projAnchor.y) * rig.h) / 2
+          const currSpanPx = Math.max(1, ((projRight.x - projLeft.x) * rig.w) / 2)
+
+          const scale = currSpanPx / rig.restWallSpanPx
+          const dx = currAnchorX - rig.restAnchorX
+          const dy = currAnchorY - rig.restAnchorY
+          const blurPx = smooth01(0.25, 1.0, tZoom) * 3.5
+
+          bgEl.style.transformOrigin = `${rig.restAnchorX.toFixed(2)}px ${rig.restAnchorY.toFixed(2)}px`
+          bgEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0px) scale(${scale.toFixed(5)})`
+          bgEl.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : 'none'
+        }
+      }
     }
 
     const renderStaticFrame = () => {
-      applySceneState(0, 0)
+      applySceneState(0)
       renderer.render(scene, camera)
     }
 
@@ -1369,23 +1431,14 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
     let isVisible = true
     let isTabActive = !document.hidden
     let rafId = null
-    let elapsed = 0
-    let lastTime = performance.now()
 
-    const animate = (now) => {
+    const animate = () => {
       if (prefersReduced || !isVisible || !isTabActive) {
         rafId = null
         return
       }
 
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
-      lastTime = now
-      elapsed += dt
-
-      // Very subtle slow camera breathing at rest (p=0); zero float off floor
-      const sinVal = Math.sin((elapsed / 6) * Math.PI * 2)
-
-      applySceneState(scrollProgressRef.current, sinVal)
+      applySceneState(scrollProgressRef.current)
       renderer.render(scene, camera)
       rafId = requestAnimationFrame(animate)
     }
@@ -1397,7 +1450,6 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
         return
       }
       if (rafId === null && isVisible && isTabActive) {
-        lastTime = performance.now()
         rafId = requestAnimationFrame(animate)
       }
     }
@@ -1513,7 +1565,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D(
         container.removeChild(canvas)
       }
     }
-  }, [panelRef, onWebGLFail, onFirstFrame, webglFailed])
+  }, [panelRef, bgRef, onWebGLFail, onFirstFrame, webglFailed])
 
   if (webglFailed && posterUrl) {
     return null

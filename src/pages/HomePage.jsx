@@ -239,14 +239,23 @@ export function HomePage() {
 
     // Desktop (>= 768px): single pinned stage containing Office Photo Hero and Section 2
     mm.add('(min-width: 768px)', () => {
+      const walkProxy = { value: 0 }
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
-      gsap.set(officeBgEl, { opacity: 1 })
+      gsap.set(officeBgEl, { opacity: 1, transformOrigin: '50% 50%', clearProps: 'transform,filter' })
       gsap.set(copyEl, { opacity: 1, x: 0, y: 0 })
       gsap.set(panelSlotEl, { opacity: 1 })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 24 })
 
       const tl = gsap.timeline({
+        onUpdate: () => {
+          const p = tl.progress()
+          lockerRef.current?.setScrollProgress(p, walkProxy.value)
+          heroLayerEl.style.pointerEvents = p < 0.2 ? 'auto' : 'none'
+          if (arrowEl) {
+            arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
+          }
+        },
         scrollTrigger: {
           trigger: stageEl,
           start: 'top 82px',
@@ -255,16 +264,9 @@ export function HomePage() {
           scrub: 1,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const p = self.progress
-            lockerRef.current?.setScrollProgress(p)
-            heroLayerEl.style.pointerEvents = p < 0.25 ? 'auto' : 'none'
-            if (arrowEl) {
-              arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
-            }
-          },
           onLeaveBack: () => {
-            lockerRef.current?.setScrollProgress(0)
+            walkProxy.value = 0
+            lockerRef.current?.setScrollProgress(0, 0)
             heroLayerEl.style.pointerEvents = 'auto'
             if (arrowEl) {
               arrowEl.style.pointerEvents = 'auto'
@@ -278,23 +280,30 @@ export function HomePage() {
       if (arrowEl) {
         tl.to(
           arrowEl,
-          { opacity: 0, ease: 'power1.out', duration: 0.06 },
+          { opacity: 0, ease: 'power1.out', duration: 0.05 },
           0
         )
       }
 
-      // 0.00-0.22: left column copy fades out smoothly during camera zoom
+      // 0.00-0.11: left copy slides left and fades out before the approaching lockers reach it
       tl.to(
         copyEl,
-        { opacity: 0, y: -24, ease: 'power2.out', duration: 0.22 },
+        { opacity: 0, x: -120, ease: 'power2.out', duration: 0.11 },
         0
       )
 
-      // 0.04-0.34: office photo fades out smoothly during scroll zoom, before door opens (0.44)
+      // 0.00-0.34: single shared GSAP timeline & easing driving forward camera walk + room zoom together
+      tl.to(
+        walkProxy,
+        { value: 1, ease: 'power2.inOut', duration: 0.34 },
+        0
+      )
+
+      // 0.34-0.42: keep office photo solid throughout approach; fade out only after hero door fills screen
       tl.to(
         officeBgEl,
-        { opacity: 0, ease: 'power1.out', duration: 0.3 },
-        0.04
+        { opacity: 0, ease: 'power1.out', duration: 0.08 },
+        0.34
       )
 
       // 0.78-0.90: crossfade white hero locker interior straight into Section 2 (zero blank frame)
@@ -323,24 +332,33 @@ export function HomePage() {
       return () => {
         scrollTriggerRef.current = null
         tl.kill()
-        lockerRef.current?.setScrollProgress(0)
+        lockerRef.current?.setScrollProgress(0, 0)
         gsap.set(
           [heroLayerEl, officeBgEl, copyEl, panelSlotEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,pointerEvents' }
+          { clearProps: 'opacity,transform,transformOrigin,filter,pointerEvents' }
         )
       }
     })
 
-    // Mobile (< 768px): 175vh pin — top copy & office photo fade out before door opens, card taps & enters Section 2
+    // Mobile (< 768px): 175vh pin — copy clears early, camera walks forward with room, card taps, door opens & enters Section 2
     mm.add('(max-width: 767px)', () => {
+      const walkProxy = { value: 0 }
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
-      gsap.set(officeBgEl, { opacity: 1 })
-      gsap.set(copyEl, { opacity: 1, y: 0 })
+      gsap.set(officeBgEl, { opacity: 1, transformOrigin: '50% 50%', clearProps: 'transform,filter' })
+      gsap.set(copyEl, { opacity: 1, x: 0, y: 0 })
       gsap.set(panelSlotEl, { opacity: 1 })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 20 })
 
       const tl = gsap.timeline({
+        onUpdate: () => {
+          const p = tl.progress()
+          lockerRef.current?.setScrollProgress(p, walkProxy.value)
+          heroLayerEl.style.pointerEvents = p < 0.2 ? 'auto' : 'none'
+          if (arrowEl) {
+            arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
+          }
+        },
         scrollTrigger: {
           trigger: stageEl,
           start: 'top 82px',
@@ -349,16 +367,9 @@ export function HomePage() {
           scrub: 1,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const p = self.progress
-            lockerRef.current?.setScrollProgress(p)
-            heroLayerEl.style.pointerEvents = p < 0.2 ? 'auto' : 'none'
-            if (arrowEl) {
-              arrowEl.style.pointerEvents = p < 0.03 ? 'auto' : 'none'
-            }
-          },
           onLeaveBack: () => {
-            lockerRef.current?.setScrollProgress(0)
+            walkProxy.value = 0
+            lockerRef.current?.setScrollProgress(0, 0)
             heroLayerEl.style.pointerEvents = 'auto'
             if (arrowEl) {
               arrowEl.style.pointerEvents = 'auto'
@@ -371,20 +382,25 @@ export function HomePage() {
       if (arrowEl) {
         tl.to(
           arrowEl,
-          { opacity: 0, ease: 'power1.out', duration: 0.06 },
+          { opacity: 0, ease: 'power1.out', duration: 0.05 },
           0
         )
       }
 
       tl.to(
         copyEl,
-        { opacity: 0, y: -20, ease: 'power2.out', duration: 0.22 },
+        { opacity: 0, x: -40, y: -24, ease: 'power2.out', duration: 0.12 },
+        0
+      )
+      tl.to(
+        walkProxy,
+        { value: 1, ease: 'power2.inOut', duration: 0.34 },
         0
       )
       tl.to(
         officeBgEl,
-        { opacity: 0, ease: 'power1.out', duration: 0.3 },
-        0.04
+        { opacity: 0, ease: 'power1.out', duration: 0.08 },
+        0.34
       )
       tl.to(
         heroLayerEl,
@@ -406,10 +422,10 @@ export function HomePage() {
       return () => {
         scrollTriggerRef.current = null
         tl.kill()
-        lockerRef.current?.setScrollProgress(0)
+        lockerRef.current?.setScrollProgress(0, 0)
         gsap.set(
           [heroLayerEl, officeBgEl, copyEl, panelSlotEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,pointerEvents' }
+          { clearProps: 'opacity,transform,transformOrigin,filter,pointerEvents' }
         )
       }
     })
@@ -558,17 +574,17 @@ export function HomePage() {
               : 'relative z-20 h-[calc(100svh-82px)] min-h-[560px]'
           }`}
         >
-          {/* Real Office Photo Background (cover, anchored bottom centre) */}
+          {/* Real Office Photo Background (2880x1374 WebP, anchored bottom centre, zoomed with camera) */}
           <img
             ref={officeBgRef}
             src="/office_background.webp"
             alt=""
             aria-hidden="true"
-            width={1920}
-            height={916}
+            width={2880}
+            height={1374}
             decoding="sync"
             fetchPriority="high"
-            className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover object-bottom"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover object-bottom will-change-[transform,filter]"
           />
 
           {/* Transparent 3D Locker Wall Canvas overlay (no panel clip) */}
@@ -585,6 +601,7 @@ export function HomePage() {
                   <HeroLocker3D
                     ref={lockerRef}
                     panelRef={panelSlotRef}
+                    bgRef={officeBgRef}
                     posterUrl={lockerPosterUrl}
                     onWebGLFail={handleWebGLFail}
                     onFirstFrame={handleFirstFrame}
