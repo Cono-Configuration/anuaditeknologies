@@ -42,8 +42,8 @@ export function ProjectDetailPage() {
   return (
     <Layout>
       <SeoHead
-        title={`${project.company} — ${project.location} | Anuadi Technologies`}
-        description={`Enterprise card-access digital locker engagement for ${project.company} in ${project.location} by Anuadi Technologies LLP.`}
+        title={`${project.company} — ${project.location} | Anuadi Teknologies`}
+        description={`Enterprise card-access digital locker engagement for ${project.company} in ${project.location} by Anuadi Teknologies.`}
       />
 
       {/* Deep Blue Project Header */}

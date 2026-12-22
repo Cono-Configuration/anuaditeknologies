@@ -1,52 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://anuaditechnologies.com/</loc>
+    <loc>https://anuaditeknologies.vercel.app/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/about</loc>
+    <loc>https://anuaditeknologies.vercel.app/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/services</loc>
+    <loc>https://anuaditeknologies.vercel.app/services</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects/jpmorgan-chase</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects/jpmorgan-chase</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects/nvidia</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects/nvidia</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects/american-express</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects/american-express</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects/capital</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects/capital</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/projects/cisco</loc>
+    <loc>https://anuaditeknologies.vercel.app/projects/cisco</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://anuaditechnologies.com/contact</loc>
+    <loc>https://anuaditeknologies.vercel.app/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

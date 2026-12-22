@@ -18,8 +18,8 @@ export function ServicesPage() {
   return (
     <Layout>
       <SeoHead
-        title="Digital Locker Services | Anuadi Technologies"
-        description="End-to-end card-access digital locker deployment, smart access integration, and lifecycle management from Anuadi Technologies LLP."
+        title="Digital Locker Services | Anuadi Teknologies"
+        description="End-to-end card-access digital locker deployment, smart access integration, and lifecycle management from Anuadi Teknologies."
       />
 
       {/* Deep Blue Page Header */}

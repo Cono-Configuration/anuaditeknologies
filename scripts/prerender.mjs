@@ -16,7 +16,7 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
 }
 
-function applySeoToTemplate(template, appHtml, seo) {
+function applySeoToTemplate(template, appHtml, seo, route) {
   const safeTitle = escapeHtml(seo.title)
   const safeDesc = escapeHtml(seo.description)
   const safeCanonical = escapeHtml(seo.canonicalUrl)
@@ -58,6 +58,11 @@ function applySeoToTemplate(template, appHtml, seo) {
       `<meta name="twitter:description" content="${safeDesc}" />`
     )
 
+  // WebSite JSON-LD should appear on the home page only
+  if (route !== '/') {
+    out = out.replace(/<script[^>]*?\bid="website-jsonld"[^>]*?>[\s\S]*?<\/script>\s*/, '')
+  }
+
   return out
 }
 
@@ -79,7 +84,7 @@ async function runPrerender() {
 
   for (const route of PRERENDER_ROUTES) {
     const { html, seo } = render(route)
-    const fullHtml = applySeoToTemplate(template, html, seo)
+    const fullHtml = applySeoToTemplate(template, html, seo, route)
     if (route === '/') {
       const rootHtml = path.join(distDir, 'index.html')
       fs.writeFileSync(rootHtml, fullHtml, 'utf-8')

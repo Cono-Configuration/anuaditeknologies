@@ -58,8 +58,8 @@ export function AboutPage() {
   return (
     <Layout>
       <SeoHead
-        title="About Us | Anuadi Technologies"
-        description="Learn about Anuadi Technologies LLP — deploying and managing card-access digital locker systems for companies across India and Southeast Asia."
+        title="About Us | Anuadi Teknologies"
+        description="Learn about Anuadi Teknologies — deploying and managing card-access digital locker systems for companies across India and Southeast Asia."
       />
 
       {/* Deep Blue Page Header */}

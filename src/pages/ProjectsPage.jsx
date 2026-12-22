@@ -28,8 +28,8 @@ export function ProjectsPage() {
   return (
     <Layout>
       <SeoHead
-        title="Enterprise Projects | Anuadi Technologies"
-        description="Explore Anuadi Technologies LLP digital locker deployments across Bangalore, Hyderabad, Chennai, Mumbai, Pune, Malaysia, and Indonesia."
+        title="Enterprise Projects | Anuadi Teknologies"
+        description="Explore Anuadi Teknologies digital locker deployments across Bangalore, Hyderabad, Chennai, Mumbai, Pune, Malaysia, and Indonesia."
       />
 
       {/* Deep Blue Header */}

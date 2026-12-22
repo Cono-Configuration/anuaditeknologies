@@ -1,46 +1,38 @@
 import { projects } from './projects'
 
-export const SITE_URL = 'https://anuaditechnologies.com'
+export const SITE_URL = 'https://anuaditeknologies.vercel.app'
 export const OG_IMAGE_URL = `${SITE_URL}/images/og-image.png`
-export const SITE_NAME = 'Anuadi Technologies LLP'
-
-export const ORGANIZATION_JSON_LD = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: SITE_NAME,
-  url: SITE_URL,
-  logo: `${SITE_URL}/images/anuadi-logo.jpg`,
-}
+export const SITE_NAME = 'Anuadi Teknologies'
 
 const staticRouteMeta = {
   '/': {
-    title: 'Anuadi Technologies | Digital Locker Services in India',
+    title: 'Anuadi Teknologies | Digital Locker Services in India',
     description:
-      'Anuadi Technologies deploys and manages card-access digital lockers for companies across India.',
+      'Anuadi Teknologies deploys and manages card-access digital lockers for companies across India.',
     canonicalPath: '/',
   },
   '/about': {
-    title: 'About Us | Anuadi Technologies',
+    title: 'About Us | Anuadi Teknologies',
     description:
-      'Learn about Anuadi Technologies LLP — deploying and managing card-access digital locker systems for companies across India and Southeast Asia.',
+      'Learn about Anuadi Teknologies — deploying and managing card-access digital locker systems for companies across India and Southeast Asia.',
     canonicalPath: '/about',
   },
   '/services': {
-    title: 'Digital Locker Services | Anuadi Technologies',
+    title: 'Digital Locker Services | Anuadi Teknologies',
     description:
-      'End-to-end card-access digital locker deployment, smart access integration, and lifecycle management from Anuadi Technologies LLP.',
+      'End-to-end card-access digital locker deployment, smart access integration, and lifecycle management from Anuadi Teknologies.',
     canonicalPath: '/services',
   },
   '/projects': {
-    title: 'Enterprise Projects | Anuadi Technologies',
+    title: 'Enterprise Projects | Anuadi Teknologies',
     description:
-      'Explore Anuadi Technologies LLP digital locker deployments across Bangalore, Hyderabad, Chennai, Mumbai, Pune, Malaysia, and Indonesia.',
+      'Explore Anuadi Teknologies digital locker deployments across Bangalore, Hyderabad, Chennai, Mumbai, Pune, Malaysia, and Indonesia.',
     canonicalPath: '/projects',
   },
   '/contact': {
-    title: 'Contact Us | Anuadi Technologies',
+    title: 'Contact Us | Anuadi Teknologies',
     description:
-      'Contact Anuadi Technologies LLP to deploy and manage card-access digital lockers for your workplace across India and Southeast Asia.',
+      'Contact Anuadi Teknologies to deploy and manage card-access digital lockers for your workplace across India and Southeast Asia.',
     canonicalPath: '/contact',
   },
 }
@@ -70,8 +62,8 @@ export function getSeoMeta(pathname) {
     const project = projects.find((p) => p.slug === slug)
     if (project) {
       return {
-        title: `${project.company} — ${project.location} | Anuadi Technologies`,
-        description: `Enterprise card-access digital locker engagement for ${project.company} in ${project.location} by Anuadi Technologies LLP.`,
+        title: `${project.company} — ${project.location} | Anuadi Teknologies`,
+        description: `Enterprise card-access digital locker engagement for ${project.company} in ${project.location} by Anuadi Teknologies.`,
         canonicalPath: normalized,
         canonicalUrl: `${SITE_URL}${normalized}`,
       }
@@ -79,8 +71,8 @@ export function getSeoMeta(pathname) {
   }
 
   return {
-    title: 'Page Not Found | Anuadi Technologies',
-    description: 'The requested page on Anuadi Technologies could not be found.',
+    title: 'Page Not Found | Anuadi Teknologies',
+    description: 'The requested page on Anuadi Teknologies could not be found.',
     canonicalPath: normalized || '/',
     canonicalUrl: `${SITE_URL}${normalized || '/'}`,
     robots: 'noindex, nofollow',

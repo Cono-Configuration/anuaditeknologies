@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://anuaditechnologies.com/sitemap.xml
+Sitemap: https://anuaditeknologies.vercel.app/sitemap.xml

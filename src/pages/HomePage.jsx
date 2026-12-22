@@ -378,8 +378,8 @@ export function HomePage() {
   return (
     <Layout>
       <SeoHead
-        title="Anuadi Technologies | Digital Locker Services in India"
-        description="Anuadi Technologies deploys and manages card-access digital lockers for companies across India."
+        title="Anuadi Teknologies | Digital Locker Services in India"
+        description="Anuadi Teknologies deploys and manages card-access digital lockers for companies across India."
       />
 
       {/* PINNED STAGE: Section 2 sits directly behind Hero when pinned; stacks normally otherwise */}

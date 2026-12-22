@@ -7,8 +7,8 @@ export function NotFoundPage() {
   return (
     <Layout>
       <SeoHead
-        title="Page Not Found | Anuadi Technologies"
-        description="The requested page on Anuadi Technologies could not be found."
+        title="Page Not Found | Anuadi Teknologies"
+        description="The requested page on Anuadi Teknologies could not be found."
       />
       <section className="site-container py-28 md:py-36">
         <p className="eyebrow">404 — Page Not Found</p>
