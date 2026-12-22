@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronDown, MapPin } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
+import { EnterpriseLogoStrip } from '../components/EnterpriseLogoStrip'
 import { projects } from '../data/projects'
 
 if (typeof window !== 'undefined') {
@@ -370,6 +371,8 @@ export function HomePage() {
       }
     })
 
+    ScrollTrigger.refresh()
+
     return () => {
       mm.revert()
     }
@@ -586,6 +589,16 @@ export function HomePage() {
           </div>
         </section>
       </div>
+
+      {/* CLIENT LOGO STRIP (directly below Section 2) */}
+      <section className="bg-white border-b border-[#DCE5EE]">
+        <div className="site-container py-12">
+          <h2 className="mb-8 text-center font-display text-[1rem] font-bold tracking-[-0.01em] text-[#112233] sm:text-[1.125rem]">
+            Companies we&apos;ve worked with
+          </h2>
+          <EnterpriseLogoStrip />
+        </div>
+      </section>
 
       {/* 3. OUR SOLUTIONS */}
       <section className="bg-[#F5F8FB] border-b border-[#DCE5EE]">
