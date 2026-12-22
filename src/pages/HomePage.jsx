@@ -39,25 +39,20 @@ class WebGLErrorBoundary extends Component {
   }
 }
 
-function LockerPoster({ fadingOut }) {
+function LockerPoster({ visible }) {
   return (
-    <div
-      data-locker-poster-wrap
-      className={`pointer-events-none absolute bottom-[148px] left-1/2 z-[12] h-[56%] w-[min(84%,320px)] -translate-x-1/2 [container-type:size] transition-opacity duration-200 delay-100 ease-out md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)] ${
-        fadingOut ? 'opacity-0' : 'opacity-100'
+    <img
+      data-locker-poster
+      src={lockerPosterUrl}
+      alt="Anuadi smart oak locker wall with central card-access kiosk"
+      width={800}
+      height={566}
+      decoding="sync"
+      fetchPriority="high"
+      className={`pointer-events-none h-full w-full select-none object-cover transition-opacity duration-200 delay-100 ease-out ${
+        visible ? 'opacity-100' : 'opacity-0'
       }`}
-    >
-      <img
-        data-locker-poster
-        src={lockerPosterUrl}
-        alt="Anuadi digital locker"
-        width={750}
-        height={600}
-        decoding="sync"
-        fetchPriority="high"
-        className="pointer-events-none absolute bottom-[45%] left-1/2 h-auto max-w-none -translate-x-1/2 translate-y-1/2 select-none w-[calc(min(66cqw,68cqh*1.902/2.017)/0.66528)] md:bottom-[53%] md:w-[calc(min(66cqw,60cqh*1.902/2.017)/0.66528)]"
-      />
-    </div>
+    />
   )
 }
 
@@ -99,9 +94,9 @@ const solutions = [
 export function HomePage() {
   const stageRef = useRef(null)
   const heroLayerRef = useRef(null)
-  const heroTextRef = useRef(null)
-  const heroArchRef = useRef(null)
-  const heroBtnsRef = useRef(null)
+  const heroCopyRef = useRef(null)
+  const panelSlotRef = useRef(null)
+  const panelStageRef = useRef(null)
   const scrollArrowRef = useRef(null)
   const scrollTriggerRef = useRef(null)
   const section2Ref = useRef(null)
@@ -225,15 +220,28 @@ export function HomePage() {
   }, [prefersReducedMotion])
 
   useEffect(() => {
-    if (!isPinnedMode) return
+    if (!isClient || !isPinnedMode) return
     const stageEl = stageRef.current
     const heroLayerEl = heroLayerRef.current
-    const textEl = heroTextRef.current
-    const archEl = heroArchRef.current
-    const btnsEl = heroBtnsRef.current
+    const copyEl = heroCopyRef.current
+    const panelSlotEl = panelSlotRef.current
+    const panelStageEl = panelStageRef.current
     const arrowEl = scrollArrowRef.current
     const sec2El = section2Ref.current
-    if (!stageEl || !heroLayerEl || !textEl || !archEl || !btnsEl || !sec2El) return
+    if (!stageEl || !heroLayerEl || !copyEl || !panelSlotEl || !panelStageEl || !sec2El) return
+
+    const computeRestClip = (radiusPx) => {
+      const heroRect = heroLayerEl.getBoundingClientRect()
+      const slotRect = panelSlotEl.getBoundingClientRect()
+      if (heroRect.width <= 0 || heroRect.height <= 0 || slotRect.width <= 0 || slotRect.height <= 0) {
+        return `inset(0px 0px 0px 0px round ${radiusPx}px)`
+      }
+      const top = Math.max(0, Math.round(slotRect.top - heroRect.top))
+      const left = Math.max(0, Math.round(slotRect.left - heroRect.left))
+      const right = Math.max(0, Math.round(heroRect.right - slotRect.right))
+      const bottom = Math.max(0, Math.round(heroRect.bottom - slotRect.bottom))
+      return `inset(${top}px ${right}px ${bottom}px ${left}px round ${radiusPx}px)`
+    }
 
     const headItems = sec2El.querySelectorAll('[data-sec2-head]')
     const cardItems = sec2El.querySelectorAll('[data-sec2-card]')
@@ -241,12 +249,13 @@ export function HomePage() {
 
     const mm = gsap.matchMedia()
 
-    // Desktop (>= 768px): single pinned stage containing BOTH Hero and Section 2
+    // Desktop (>= 768px): single pinned stage containing Split Hero and Section 2
     mm.add('(min-width: 768px)', () => {
+      const getRestClip = () => computeRestClip(16)
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
-      gsap.set(textEl, { opacity: 1, y: 0 })
-      gsap.set(archEl, { opacity: 1 })
-      gsap.set(btnsEl, { opacity: 1 })
+      gsap.set(copyEl, { opacity: 1, x: 0, y: 0 })
+      gsap.set(panelSlotEl, { opacity: 1 })
+      gsap.set(panelStageEl, { clipPath: getRestClip() })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 24 })
 
@@ -254,7 +263,7 @@ export function HomePage() {
         scrollTrigger: {
           trigger: stageEl,
           start: 'top 82px',
-          end: '+=180%',
+          end: '+=210%',
           pin: true,
           scrub: 1,
           anticipatePin: 1,
@@ -287,37 +296,38 @@ export function HomePage() {
         )
       }
 
-      // 0.00-0.24: fade out headline, navy arch, and both pill buttons before the door opens
+      // 0.00-0.28: left column copy fades out smoothly as right panel expands to fullscreen
       tl.to(
-        textEl,
-        { opacity: 0, y: -28, ease: 'power2.out', duration: 0.22 },
+        copyEl,
+        { opacity: 0, y: -24, ease: 'power2.out', duration: 0.22 },
         0
       )
-      tl.to(
-        [archEl, btnsEl],
-        { opacity: 0, ease: 'power2.out', duration: 0.2 },
+      tl.fromTo(
+        panelStageEl,
+        { clipPath: getRestClip },
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', ease: 'power2.inOut', duration: 0.28 },
         0
       )
 
-      // 0.72-0.88: crossfade hero canvas straight into Section 2 (no blank white screen)
+      // 0.78-0.92: crossfade white hero locker interior straight into Section 2 (zero blank frame)
       tl.to(
         heroLayerEl,
-        { opacity: 0, ease: 'power1.inOut', duration: 0.16 },
-        0.72
+        { opacity: 0, ease: 'power1.inOut', duration: 0.14 },
+        0.78
       )
 
-      // 0.70-0.86: heading & copy rise in so they are already clearly visible at ~80%
+      // 0.76-0.90: heading & copy rise in smoothly inside the open white locker
       tl.to(
         headItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12, stagger: 0.025 },
-        0.7
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.025 },
+        0.76
       )
 
-      // 0.80-1.00: partnership cards stagger in and finish right as the pin releases at 100%
+      // 0.84-1.00: partnership cards stagger in and finish right as the pin releases at 100%
       tl.to(
         cardItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.06 },
-        0.8
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.05 },
+        0.84
       )
 
       tl.to({}, { duration: 0 }, 1)
@@ -327,18 +337,19 @@ export function HomePage() {
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
         gsap.set(
-          [heroLayerEl, textEl, archEl, btnsEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,pointerEvents' }
+          [heroLayerEl, copyEl, panelSlotEl, panelStageEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,clipPath,pointerEvents' }
         )
       }
     })
 
-    // Mobile (< 768px): 150vh pin — fade arch/buttons/headline/arrow, tap card, open door, zoom white & crossfade
+    // Mobile (< 768px): 175vh pin — top copy fades, panel expands, camera zooms, card taps, door opens & enters Section 2
     mm.add('(max-width: 767px)', () => {
+      const getRestClip = () => computeRestClip(14)
       gsap.set(heroLayerEl, { opacity: 1, pointerEvents: 'auto' })
-      gsap.set(textEl, { opacity: 1, y: 0 })
-      gsap.set(archEl, { opacity: 1 })
-      gsap.set(btnsEl, { opacity: 1 })
+      gsap.set(copyEl, { opacity: 1, y: 0 })
+      gsap.set(panelSlotEl, { opacity: 1 })
+      gsap.set(panelStageEl, { clipPath: getRestClip() })
       if (arrowEl) gsap.set(arrowEl, { opacity: 1, pointerEvents: 'auto' })
       gsap.set(allSec2Items, { opacity: 0, y: 20 })
 
@@ -346,7 +357,7 @@ export function HomePage() {
         scrollTrigger: {
           trigger: stageEl,
           start: 'top 82px',
-          end: '+=150%',
+          end: '+=175%',
           pin: true,
           scrub: 1,
           anticipatePin: 1,
@@ -379,29 +390,30 @@ export function HomePage() {
       }
 
       tl.to(
-        textEl,
-        { opacity: 0, y: -22, ease: 'power2.out', duration: 0.22 },
+        copyEl,
+        { opacity: 0, y: -20, ease: 'power2.out', duration: 0.22 },
         0
       )
-      tl.to(
-        [archEl, btnsEl],
-        { opacity: 0, ease: 'power2.out', duration: 0.18 },
+      tl.fromTo(
+        panelStageEl,
+        { clipPath: getRestClip },
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', ease: 'power2.inOut', duration: 0.28 },
         0
       )
       tl.to(
         heroLayerEl,
-        { opacity: 0, ease: 'power1.inOut', duration: 0.22 },
-        0.7
+        { opacity: 0, ease: 'power1.inOut', duration: 0.16 },
+        0.76
       )
       tl.to(
         headItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.16, stagger: 0.03 },
-        0.68
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.14, stagger: 0.03 },
+        0.74
       )
       tl.to(
         cardItems,
-        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.18, stagger: 0.05 },
-        0.8
+        { opacity: 1, y: 0, ease: 'power2.out', duration: 0.16, stagger: 0.05 },
+        0.82
       )
       tl.to({}, { duration: 0 }, 1)
 
@@ -410,8 +422,8 @@ export function HomePage() {
         tl.kill()
         lockerRef.current?.setScrollProgress(0)
         gsap.set(
-          [heroLayerEl, textEl, archEl, btnsEl, arrowEl, allSec2Items].filter(Boolean),
-          { clearProps: 'opacity,transform,pointerEvents' }
+          [heroLayerEl, copyEl, panelSlotEl, panelStageEl, arrowEl, allSec2Items].filter(Boolean),
+          { clearProps: 'opacity,transform,clipPath,pointerEvents' }
         )
       }
     })
@@ -421,7 +433,7 @@ export function HomePage() {
     return () => {
       mm.revert()
     }
-  }, [isPinnedMode])
+  }, [isPinnedMode, isClient])
 
   return (
     <Layout>
@@ -551,101 +563,92 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* 1. HERO SECTION */}
+        {/* 1. SPLIT HERO SECTION ON NAVY #102A4C */}
         <section
           ref={heroLayerRef}
-          className={`flex flex-col items-center justify-between overflow-hidden bg-[#EAF4FC] ${
+          className={`flex flex-col justify-center overflow-hidden bg-[#102A4C] ${
             isPinnedMode
               ? 'absolute top-0 inset-x-0 z-20 h-[calc(100svh-82px)]'
-              : 'relative z-20 min-h-[calc(100svh-82px)]'
+              : 'relative z-20 min-h-[calc(100svh-82px)] py-8 md:py-10'
           }`}
         >
-          {/* Single centered wrapper (left: 50%, translateX(-50%)) holding both arch and 3D canvas */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-full -translate-x-1/2">
-            {/* Navy blue arch centered inside wrapper */}
+          {/* Expanding 3D locker canvas overlay (clipped to panelSlot rect at p=0; expands fullscreen on scroll) */}
+          {isClient && isPinnedMode && (
             <div
-              ref={heroArchRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[148px] left-1/2 z-0 h-[56%] w-[min(84%,320px)] -translate-x-1/2 rounded-t-full bg-[#102A4C] md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)]"
-            />
+              ref={panelStageRef}
+              data-locker-canvas-wrap
+              className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-200 ease-out ${
+                canvasReady ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              <WebGLErrorBoundary onError={handleWebGLFail}>
+                <Suspense fallback={null}>
+                  <HeroLocker3D
+                    ref={lockerRef}
+                    panelRef={panelSlotRef}
+                    posterUrl={lockerPosterUrl}
+                    onWebGLFail={handleWebGLFail}
+                    onFirstFrame={handleFirstFrame}
+                  />
+                </Suspense>
+              </WebGLErrorBoundary>
+            </div>
+          )}
 
-            {/* Front-facing poster in initial HTML -> stays visible until WebGL Frame 1 is rendered */}
-            {(!posterHidden || !isPinnedMode) && (
-              <LockerPoster fadingOut={isPinnedMode && canvasReady} />
-            )}
+          {/* Split Content Container (no z-index so left copy sits at z-30 and right slot at z-10 cleanly around z-20 canvas) */}
+          <div className="site-container flex h-full w-full flex-col justify-between pt-4 pb-[76px] md:grid md:grid-cols-12 md:items-center md:gap-8 md:pt-6 md:pb-[84px] lg:gap-12">
+            {/* Left / Top Copy Column */}
+            <div ref={heroCopyRef} className="relative z-30 md:col-span-5">
+              <p className="font-display text-[0.72rem] font-bold tracking-[0.11em] uppercase text-[#E4B84A]">
+                Mumbai-based digital locker partner
+              </p>
+              <h1 className="mt-2.5 font-display text-[clamp(1.85rem,7.8vw,2.65rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white md:mt-3 md:text-[2.75rem] lg:text-[3.35rem]">
+                Smart locker services
+              </h1>
+              <p className="mt-3 max-w-[42ch] text-[0.92rem] leading-[1.58] text-[#D7E6F7] md:mt-4 md:text-[1.02rem]">
+                We deploy and manage card-access lockers for businesses
+              </p>
 
-            {/* 3D Locker canvas in separate lazy chunk — fades in only after first frame */}
-            {isClient && isPinnedMode && (
-              <div
-                data-locker-canvas-wrap
-                className={`pointer-events-none absolute inset-0 z-[15] transition-opacity duration-200 ease-out ${
-                  canvasReady ? 'opacity-100' : 'opacity-0'
-                }`}
-              >
-                <WebGLErrorBoundary onError={handleWebGLFail}>
-                  <Suspense fallback={null}>
-                    <HeroLocker3D
-                      ref={lockerRef}
-                      archRef={heroArchRef}
-                      posterUrl={lockerPosterUrl}
-                      onWebGLFail={handleWebGLFail}
-                      onFirstFrame={handleFirstFrame}
-                    />
-                  </Suspense>
-                </WebGLErrorBoundary>
+              <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7 md:gap-3.5">
+                <Link
+                  to="/contact"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#D4A42B] px-6 py-3 font-display text-[0.88rem] font-bold text-[#102A4C] transition-colors duration-200 hover:bg-[#E2B43B] md:px-7 md:text-[0.9rem]"
+                >
+                  Get in Touch
+                </Link>
+                <Link
+                  to="/projects"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/35 bg-white/10 px-6 py-3 font-display text-[0.88rem] font-bold text-white transition-colors duration-200 hover:border-white/60 hover:bg-white/20 md:px-7 md:text-[0.9rem]"
+                >
+                  View Projects
+                </Link>
               </div>
-            )}
-          </div>
-
-          {/* Centered Headline at top */}
-          <div
-            ref={heroTextRef}
-            className="relative z-20 w-full px-5 pt-5 text-center md:px-10 md:pt-12 lg:pt-14"
-          >
-            <h1 className="font-display text-[clamp(2rem,8.5vw,2.75rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#102A4C] md:text-[3rem] lg:text-[3.6rem]">
-              Smart locker services
-            </h1>
-          </div>
-
-          {/* Pill Buttons: equidistant from center; raised above scroll-down arrow on mobile */}
-          <div
-            ref={heroBtnsRef}
-            className="relative z-20 mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-center gap-3 px-5 pb-[86px] md:my-auto md:grid md:grid-cols-[1fr_clamp(440px,36vw,520px)_1fr] md:items-center md:gap-0 md:px-10 md:pb-0 md:pt-16"
-          >
-            <div className="flex justify-center">
-              <Link
-                to="/contact"
-                className="inline-flex min-h-[48px] w-[160px] items-center justify-center rounded-full bg-[#0056A6] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#004382] md:w-[186px] md:px-8 md:py-3.5"
-              >
-                Get in Touch
-              </Link>
             </div>
 
-            <div aria-hidden="true" className="hidden md:block" />
-
-            <div className="flex justify-center">
-              <Link
-                to="/projects"
-                className="inline-flex min-h-[48px] w-[160px] items-center justify-center rounded-full bg-[#102A4C] px-6 py-3 font-display text-[0.9rem] font-bold text-white transition-colors duration-200 hover:bg-[#193A66] md:w-[186px] md:px-8 md:py-3.5"
+            {/* Right / Bottom Locker Wall Panel Slot (SSR poster -> expands smoothly on scroll) */}
+            <div className="relative z-10 mt-4 flex flex-1 items-center md:col-span-7 md:mt-0 md:h-[min(64svh,540px)] md:min-h-[320px]">
+              <div
+                ref={panelSlotRef}
+                data-panel-slot
+                className="relative h-full max-h-[340px] min-h-[210px] w-full overflow-hidden rounded-[14px] border border-white/15 bg-[#19283D] shadow-[0_24px_60px_rgba(5,12,24,0.45)] md:max-h-none md:rounded-2xl"
               >
-                View Projects
-              </Link>
+                {(!posterHidden || !isPinnedMode) && (
+                  <LockerPoster visible={!isPinnedMode || !canvasReady} />
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Small spacer on desktop so buttons sit vertically balanced flanking the locker */}
-          <div aria-hidden="true" className="hidden md:block md:h-10" />
-
-          {/* Scroll-down arrow button (bottom center, 24px above bottom edge, z-50 above arch & canvas) */}
+          {/* Scroll-down arrow button */}
           <div
             ref={scrollArrowRef}
-            className="hero-scroll-btn-wrap pointer-events-auto absolute bottom-6 left-1/2 z-50 -translate-x-1/2"
+            className="hero-scroll-btn-wrap pointer-events-auto absolute bottom-5 left-1/2 z-50 -translate-x-1/2 md:bottom-6"
           >
             <button
               type="button"
               onClick={handleScrollDown}
               aria-label="Scroll to next section"
-              className="hero-scroll-btn inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-[#102A4C] shadow-[0_8px_24px_rgba(16,42,76,0.22)] transition-shadow duration-200 hover:shadow-[0_10px_28px_rgba(16,42,76,0.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0056A6]"
+              className="hero-scroll-btn inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white text-[#102A4C] shadow-[0_8px_24px_rgba(6,16,32,0.32)] transition-shadow duration-200 hover:shadow-[0_10px_28px_rgba(6,16,32,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A42B] md:h-12 md:w-12"
             >
               <ChevronDown className="h-5 w-5 text-[#102A4C]" strokeWidth={2.5} />
             </button>
