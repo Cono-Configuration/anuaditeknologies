@@ -5,7 +5,7 @@ export const siteConfig = {
   logoAlt: 'ANUADI solution partner logo',
   tagline: 'Smart Digital Locker Solutions for Modern Workplaces.',
   subtitle:
-    'Designing, deploying and managing intelligent locker systems for enterprises across India and beyond.',
+    'Deploying and managing card-access digital locker systems for enterprises across India and beyond.',
   copyrightYear: 2026,
   contact: {
     email: 'contact@anuaditechnologies.com',

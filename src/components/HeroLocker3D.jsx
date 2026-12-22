@@ -534,6 +534,7 @@ export const HeroLocker3D = forwardRef(function HeroLocker3D({ archRef, onWebGLF
     const doorAOMat = new THREE.MeshBasicMaterial({
       map: doorAOTex,
       transparent: true,
+      premultipliedAlpha: true,
       opacity: 0.55,
       blending: THREE.MultiplyBlending,
       depthWrite: false,

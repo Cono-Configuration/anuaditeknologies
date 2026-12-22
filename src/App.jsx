@@ -9,7 +9,7 @@ import { ProjectDetailPage } from './pages/ProjectDetailPage'
 import { ContactPage } from './pages/ContactPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
-function AnimatedRoutes() {
+export function AppRoutes() {
   const location = useLocation()
 
   return (
@@ -27,11 +27,19 @@ function AnimatedRoutes() {
   )
 }
 
+export function AppShell() {
+  return (
+    <>
+      <ScrollToTop />
+      <AppRoutes />
+    </>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <AnimatedRoutes />
+      <AppShell />
     </BrowserRouter>
   )
 }

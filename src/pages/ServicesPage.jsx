@@ -18,8 +18,8 @@ export function ServicesPage() {
   return (
     <Layout>
       <SeoHead
-        title="Services"
-        description="Smart digital locker capabilities and adaptable service catalogue from ANUADI TECHNOLOGIES LLP."
+        title="Digital Locker Services | Anuadi Technologies"
+        description="End-to-end card-access digital locker deployment, smart access integration, and lifecycle management from Anuadi Technologies LLP."
       />
 
       {/* Deep Blue Page Header */}
@@ -32,8 +32,8 @@ export function ServicesPage() {
             End-to-End Smart Locker Capabilities<span className="text-[#D4A42B]">.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-[1rem] leading-[1.68] text-white/90">
-            Designing, deploying and managing intelligent locker systems tailored for modern
-            enterprise workplaces.
+            Deploying and managing intelligent locker systems tailored for modern enterprise
+            workplaces.
           </p>
         </div>
       </section>

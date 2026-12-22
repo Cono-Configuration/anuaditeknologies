@@ -8,8 +8,10 @@ import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
 import { projects } from '../data/projects'
 
-gsap.registerPlugin(ScrollTrigger)
-ScrollTrigger.config({ ignoreMobileResize: true })
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger)
+  ScrollTrigger.config({ ignoreMobileResize: true })
+}
 
 const HeroLocker3D = lazy(() =>
   import('../components/HeroLocker3D').then((m) => ({ default: m.HeroLocker3D }))
@@ -32,7 +34,7 @@ const solutions = [
     id: 'sol-1',
     title: 'Digital Locker Solutions',
     description:
-      'Modular intelligent locker banks designed for contemporary enterprise workplaces and daily operational reliability.',
+      'Modular intelligent locker banks built for contemporary enterprise workplaces and daily operational reliability.',
     image: '/images/hero-locker.jpg',
     alt: 'Modular matte white smart digital locker bank installed in a bright corporate corridor',
   },
@@ -72,19 +74,18 @@ export function HomePage() {
   const scrollTriggerRef = useRef(null)
   const section2Ref = useRef(null)
   const lockerRef = useRef(null)
+  const [isClient, setIsClient] = useState(false)
   const [webglUnavailable, setWebglUnavailable] = useState(false)
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false
-  )
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
 
   const handleWebGLFail = useCallback(() => {
     setWebglUnavailable(true)
   }, [])
 
   useEffect(() => {
+    setIsClient(true)
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setPrefersReducedMotion(motionQuery.matches)
     const onChange = (e) => setPrefersReducedMotion(e.matches)
     motionQuery.addEventListener?.('change', onChange)
     return () => motionQuery.removeEventListener?.('change', onChange)
@@ -377,8 +378,8 @@ export function HomePage() {
   return (
     <Layout>
       <SeoHead
-        title=""
-        description="ANUADI TECHNOLOGIES LLP — Smart Digital Locker Solutions for Modern Workplaces. Enterprise business and implementation partner collaborating with VECOS."
+        title="Anuadi Technologies | Digital Locker Services in India"
+        description="Anuadi Technologies deploys and manages card-access digital lockers for companies across India."
       />
 
       {/* PINNED STAGE: Section 2 sits directly behind Hero when pinned; stacks normally otherwise */}
@@ -406,9 +407,9 @@ export function HomePage() {
                   <span className="text-[#D4A42B]">.</span>
                 </h2>
                 <p data-sec2-head className="mt-4 text-[0.98rem] leading-[1.68] text-[#3E5163]">
-                  <strong>ANUADI TECHNOLOGIES LLP</strong> is an enterprise digital locker solutions
-                  and implementation partner serving corporate workplaces across India and Southeast
-                  Asia.
+                  <strong>ANUADI TECHNOLOGIES LLP</strong> deploys and manages card-access digital
+                  lockers for companies across India and Southeast Asia, partnering with workplace
+                  and facility teams for seamless daily operations.
                 </p>
                 <p data-sec2-head className="mt-3.5 text-[0.95rem] leading-[1.68] text-[#4A5B6B]">
                   We work in collaboration with{' '}
@@ -520,8 +521,8 @@ export function HomePage() {
               className="pointer-events-none absolute bottom-[148px] left-1/2 z-0 h-[56%] w-[min(84%,320px)] -translate-x-1/2 rounded-t-full bg-[#102A4C] md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)]"
             />
 
-            {/* 3D Locker canvas centered inside same wrapper */}
-            {isPinnedMode ? (
+            {/* 3D Locker canvas centered inside same wrapper (client-only; static image during SSR) */}
+            {isClient && isPinnedMode ? (
               <Suspense fallback={<LockerFallbackImage />}>
                 <HeroLocker3D ref={lockerRef} archRef={heroArchRef} onWebGLFail={handleWebGLFail} />
               </Suspense>
@@ -704,6 +705,7 @@ export function HomePage() {
             <img
               src="/images/cta-locker-closeup.jpg"
               alt="Close-up view of sleek matte white smart digital locker bank and touchscreen kiosk"
+              loading="lazy"
               className="h-full w-full object-cover object-center"
             />
           </div>

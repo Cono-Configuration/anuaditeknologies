@@ -6,7 +6,10 @@ import { SeoHead } from '../components/SeoHead'
 export function NotFoundPage() {
   return (
     <Layout>
-      <SeoHead title="Page Not Found" description="The requested page could not be found." />
+      <SeoHead
+        title="Page Not Found | Anuadi Technologies"
+        description="The requested page on Anuadi Technologies could not be found."
+      />
       <section className="site-container py-28 md:py-36">
         <p className="eyebrow">404 — Page Not Found</p>
         <h1 className="mt-4 max-w-2xl font-display text-[2.3rem] font-extrabold leading-tight text-[#112233] sm:text-[2.8rem]">

@@ -6,13 +6,13 @@ export const services = [
   {
     id: 'SRV-01',
     number: '01',
-    title: 'Smart Locker System Design',
+    title: 'Smart Locker Planning & Layout',
     status: 'Adaptable Overview',
     icon: 'LayoutGrid',
     shortDescription:
       'Planning and configuring modular digital locker layouts tailored to modern workplace environments.',
     detailDescription:
-      'Editable description: Replace with verified technical design capabilities, sizing approaches, and workplace integration specifications confirmed by ANUADI TECHNOLOGIES LLP.',
+      'Editable description: Replace with verified technical planning capabilities, sizing approaches, and workplace integration specifications confirmed by ANUADI TECHNOLOGIES LLP.',
     scopeNotes: [
       'Editable scope item — confirm hardware specifications and compartment configurations.',
       'Editable scope item — confirm architectural and interior integration approach.',

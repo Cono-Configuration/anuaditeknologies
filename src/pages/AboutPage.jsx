@@ -11,13 +11,13 @@ const values = [
     number: '01',
     title: 'Security First',
     description:
-      'Disciplined hardware standards and reliable access integrity designed for demanding corporate workplaces.',
+      'Disciplined hardware standards and reliable access integrity built for demanding corporate workplaces.',
   },
   {
     number: '02',
     title: 'Clarity & Precision',
     description:
-      'Structured planning, factual documentation, and dependable coordination from initial design through handover.',
+      'Structured planning, factual documentation, and dependable coordination from initial setup through handover.',
   },
   {
     number: '03',
@@ -36,7 +36,7 @@ const values = [
 const approach = [
   {
     step: '01',
-    title: 'Assess & Design',
+    title: 'Assess & Plan',
     description:
       'Align locker capacity, spatial layout, and access requirements with verified workplace objectives.',
   },
@@ -58,8 +58,8 @@ export function AboutPage() {
   return (
     <Layout>
       <SeoHead
-        title="About Us"
-        description="Learn about ANUADI TECHNOLOGIES LLP — designing, deploying and managing smart digital locker solutions for modern enterprises."
+        title="About Us | Anuadi Technologies"
+        description="Learn about Anuadi Technologies LLP — deploying and managing card-access digital locker systems for companies across India and Southeast Asia."
       />
 
       {/* Deep Blue Page Header */}
@@ -72,8 +72,8 @@ export function AboutPage() {
             Smart Infrastructure, Built for Modern Workplaces<span className="text-[#D4A42B]">.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-[1rem] leading-[1.68] text-white/90">
-            {siteConfig.name} focuses on designing, deploying, and managing intelligent digital
-            locker systems for corporate environments across India and Southeast Asia.
+            {siteConfig.name} focuses on deploying and managing intelligent digital locker systems
+            for corporate environments across India and Southeast Asia.
           </p>
         </div>
       </section>
@@ -122,8 +122,8 @@ export function AboutPage() {
                 Enabling Seamless Workplace Storage
               </h3>
               <p className="mt-3 text-[0.95rem] leading-[1.7] text-[#4A5B6B]">
-                To design, deploy, and manage secure, reliable digital locker infrastructure that
-                supports modern workplace operations with clarity and precision.
+                To deploy and manage secure, reliable digital locker infrastructure that supports
+                modern workplace operations with clarity and precision.
               </p>
             </Reveal>
 
@@ -179,7 +179,7 @@ export function AboutPage() {
           <Reveal className="mb-10 max-w-2xl">
             <p className="eyebrow">Corporate Approach</p>
             <h2 className="mt-3 font-display text-[1.95rem] font-extrabold text-[#112233] sm:text-[2.25rem]">
-              Structured From Design to Support
+              Structured From Planning to Support
             </h2>
           </Reveal>
 

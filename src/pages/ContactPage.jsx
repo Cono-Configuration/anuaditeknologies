@@ -132,8 +132,8 @@ export function ContactPage() {
   return (
     <Layout>
       <SeoHead
-        title="Contact"
-        description="Get in touch with ANUADI TECHNOLOGIES LLP regarding smart digital locker solutions and enterprise enquiries."
+        title="Contact Us | Anuadi Technologies"
+        description="Contact Anuadi Technologies LLP to deploy and manage card-access digital lockers for your workplace across India and Southeast Asia."
       />
 
       {/* Deep Blue Header */}
