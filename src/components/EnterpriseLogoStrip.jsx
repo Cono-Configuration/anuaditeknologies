@@ -1,75 +1,48 @@
-import { Link } from 'react-router-dom'
-
-/**
- * Clean sharp rectangular enterprise showcase tiles matching the reference band.
- * Uses crisp, balanced typographic marks linking straight to each project route.
- */
-const enterpriseTiles = [
-  {
-    slug: 'jpmorgan-chase',
-    label: 'JPMorgan Chase & Co.',
-    render: () => (
-      <span
-        className="text-[1.2rem] sm:text-[1.32rem] tracking-[-0.015em] text-[#1D1D1B]"
-        style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 500 }}
-      >
-        J.P.Morgan
-      </span>
-    ),
-  },
-  {
-    slug: 'nvidia',
-    label: 'NVIDIA',
-    render: () => (
-      <span className="font-display text-[1.18rem] sm:text-[1.28rem] font-extrabold tracking-[0.04em] text-[#112233]">
-        NVIDIA
-      </span>
-    ),
-  },
-  {
-    slug: 'american-express',
-    label: 'American Express',
-    render: () => (
-      <span className="font-display text-[0.88rem] sm:text-[0.94rem] font-extrabold leading-[1.08] tracking-[0.04em] text-[#006FCF] text-center uppercase">
-        AMERICAN
-        <br />
-        EXPRESS
-      </span>
-    ),
-  },
-  {
-    slug: 'capital',
-    label: 'Capital',
-    render: () => (
-      <span className="font-display text-[1.3rem] sm:text-[1.42rem] font-extrabold italic tracking-[-0.02em] text-[#0F3557]">
-        Capital
-      </span>
-    ),
-  },
-  {
-    slug: 'cisco',
-    label: 'Cisco',
-    render: () => (
-      <span className="font-display text-[1.22rem] sm:text-[1.32rem] font-extrabold tracking-[0.1em] text-[#0076CE] uppercase">
-        CISCO
-      </span>
-    ),
-  },
+const clientLogos = [
+  { id: 'mastercard', name: 'Mastercard', src: '/logos/mastercard.svg' },
+  { id: 'bp', name: 'bp', src: '/logos/bp.svg' },
+  { id: 'hdfc', name: 'HDFC Bank', src: '/logos/hdfc.svg' },
+  { id: 'capgemini', name: 'Capgemini', src: '/logos/capgemini.svg' },
+  { id: 'clifford-chance', name: 'Clifford Chance', src: '/logos/clifford-chance.svg' },
+  { id: 'microsoft', name: 'Microsoft', src: '/logos/microsoft.svg' },
+  { id: 'vmware', name: 'VMware', src: '/logos/vmware.svg' },
+  { id: 'tomtom', name: 'TomTom', src: '/logos/tomtom.svg' },
+  { id: 'jpmorgan', name: 'J.P. Morgan', src: '/logos/jpmorgan.svg' },
+  { id: 'nvidia', name: 'NVIDIA', src: '/logos/nvidia.svg' },
+  { id: 'amex', name: 'American Express', src: '/logos/amex.svg' },
+  { id: 'cisco', name: 'Cisco', src: '/logos/cisco.svg' },
 ]
+
+function LogoGroup({ isDuplicate = false }) {
+  return (
+    <div
+      aria-hidden={isDuplicate ? 'true' : undefined}
+      className={`logo-marquee-group ${isDuplicate ? 'logo-marquee-duplicate' : ''}`}
+    >
+      {clientLogos.map((logo) => (
+        <div
+          key={`${isDuplicate ? 'dup' : 'main'}-${logo.id}`}
+          className="flex shrink-0 items-center justify-center"
+        >
+          <img
+            src={logo.src}
+            alt={isDuplicate ? '' : logo.name}
+            className="block h-auto max-h-[28px] w-auto max-w-[150px] select-none object-contain md:max-h-[40px]"
+            draggable="false"
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function EnterpriseLogoStrip() {
   return (
-    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-      {enterpriseTiles.map((tile) => (
-        <Link
-          key={tile.slug}
-          to={`/projects/${tile.slug}`}
-          aria-label={`View ${tile.label} project details`}
-          className="group flex h-[86px] items-center justify-center border border-transparent bg-white px-4 transition-colors duration-200 hover:border-[#0056A6]"
-        >
-          {tile.render()}
-        </Link>
-      ))}
+    <div className="logo-marquee" role="region" aria-label="Client organisations">
+      <div className="logo-marquee-track">
+        <LogoGroup />
+        <LogoGroup isDuplicate />
+      </div>
     </div>
   )
 }

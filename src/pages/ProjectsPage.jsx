@@ -48,9 +48,9 @@ export function ProjectsPage() {
         </div>
       </section>
 
-      {/* Enterprise Quick Jump Strip */}
-      <section className="bg-[#EAF4FC] border-b border-[#DCE5EE]">
-        <div className="site-container py-8">
+      {/* Moving Client Logo Strip (Original colours on white) */}
+      <section className="bg-white border-b border-[#DCE5EE]">
+        <div className="site-container py-8 md:py-9">
           <EnterpriseLogoStrip />
         </div>
       </section>
