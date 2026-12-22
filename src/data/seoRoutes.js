@@ -12,9 +12,9 @@ const staticRouteMeta = {
     canonicalPath: '/',
   },
   '/about': {
-    title: 'About Us | Anuadi Teknologies',
+    title: 'About Us | Anuadi Teknologies, Mumbai',
     description:
-      'Learn about Anuadi Teknologies — deploying and managing card-access digital locker systems for companies across India and Southeast Asia.',
+      'Anuadi Teknologies is a Mumbai-based company deploying and managing digital lockers for businesses.',
     canonicalPath: '/about',
   },
   '/services': {

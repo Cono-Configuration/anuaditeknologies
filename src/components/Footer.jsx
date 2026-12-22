@@ -81,6 +81,13 @@ export function Footer() {
                 <p className="font-semibold text-[#112233]">International</p>
                 <p className="text-[#64748B]">Malaysia · Indonesia</p>
               </div>
+              <div>
+                <p className="font-semibold text-[#112233]">Registered Office</p>
+                <address className="not-italic text-[0.8125rem] leading-relaxed text-[#64748B]">
+                  {siteConfig.contact.addressLine1}, {siteConfig.contact.addressLine2},{' '}
+                  {siteConfig.contact.addressCountry}
+                </address>
+              </div>
             </div>
           </div>
         </div>

@@ -4,7 +4,6 @@ import { Layout } from '../components/Layout'
 import { SeoHead } from '../components/SeoHead'
 import { Reveal } from '../components/Reveal'
 import { PresenceMap } from '../components/PresenceMap'
-import { siteConfig } from '../data/siteConfig'
 
 const values = [
   {
@@ -58,8 +57,8 @@ export function AboutPage() {
   return (
     <Layout>
       <SeoHead
-        title="About Us | Anuadi Teknologies"
-        description="Learn about Anuadi Teknologies — deploying and managing card-access digital locker systems for companies across India and Southeast Asia."
+        title="About Us | Anuadi Teknologies, Mumbai"
+        description="Anuadi Teknologies is a Mumbai-based company deploying and managing digital lockers for businesses."
       />
 
       {/* Deep Blue Page Header */}
@@ -69,11 +68,11 @@ export function AboutPage() {
             About Us
           </p>
           <h1 className="mt-4 max-w-3xl font-display text-[2.3rem] font-extrabold leading-[1.1] text-white sm:text-[3rem]">
-            Smart Infrastructure, Built for Modern Workplaces<span className="text-[#D4A42B]">.</span>
+            About Anuadi Teknologies
           </h1>
           <p className="mt-5 max-w-2xl text-[1rem] leading-[1.68] text-white/90">
-            {siteConfig.name} focuses on deploying and managing intelligent digital locker systems
-            for corporate environments across India and Southeast Asia.
+            Anuadi Teknologies LLP is a Mumbai-based company that deploys and manages card-access
+            digital lockers for businesses.
           </p>
         </div>
       </section>
@@ -93,9 +92,9 @@ export function AboutPage() {
             </Reveal>
 
             <Reveal delay={0.06} className="lg:col-span-6">
-              <p className="eyebrow">Company Overview</p>
+              <p className="eyebrow">Where we work</p>
               <h2 className="mt-3 font-display text-[1.9rem] font-extrabold leading-tight text-[#112233] sm:text-[2.2rem]">
-                Structured Enterprise Delivery Across Regions
+                We serve companies across India and Southeast Asia.
               </h2>
               <p className="mt-5 text-[0.96rem] leading-[1.75] text-[#3E5163]">
                 Our project references span five major Indian business centres—Bangalore, Hyderabad,
@@ -104,7 +103,7 @@ export function AboutPage() {
               </p>
               <p className="mt-4 text-[0.95rem] leading-[1.75] text-[#4A5B6B]">
                 We work alongside workplace, facilities, and enterprise teams to deliver dependable
-                smart digital locker solutions engineered for modern offices and multi-location
+                card-access digital locker solutions for modern offices and multi-location
                 portfolios.
               </p>
             </Reveal>
@@ -112,29 +111,29 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Mission & Vision */}
+      {/* How we work & Why us */}
       <section className="bg-[#EAF4FC] border-b border-[#DCE5EE]">
         <div className="site-container py-16 md:py-22">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Reveal className="bg-white border border-[#DCE5EE] p-8 md:p-10">
-              <p className="eyebrow">Mission</p>
+              <p className="eyebrow">How we work</p>
               <h3 className="mt-3 font-display text-[1.45rem] font-bold text-[#112233]">
-                Enabling Seamless Workplace Storage
+                Seamless Deployment &amp; Live Care
               </h3>
               <p className="mt-3 text-[0.95rem] leading-[1.7] text-[#4A5B6B]">
-                To deploy and manage secure, reliable digital locker infrastructure that supports
-                modern workplace operations with clarity and precision.
+                We set up digital lockers at your workplace and manage them after they go live, so
+                your team can use them with ease.
               </p>
             </Reveal>
 
             <Reveal delay={0.06} className="bg-white border border-[#DCE5EE] p-8 md:p-10">
-              <p className="eyebrow">Vision</p>
+              <p className="eyebrow">Why us</p>
               <h3 className="mt-3 font-display text-[1.45rem] font-bold text-[#112233]">
-                Setting the Standard for Enterprise Lockers
+                Built for Modern Workplaces
               </h3>
               <p className="mt-3 text-[0.95rem] leading-[1.7] text-[#4A5B6B]">
-                To be a trusted partner for organisations seeking scalable, future-ready smart
-                locker solutions across India and international markets.
+                One partner for both deployment and ongoing management, with a focus on the needs
+                of modern workplaces.
               </p>
             </Reveal>
           </div>

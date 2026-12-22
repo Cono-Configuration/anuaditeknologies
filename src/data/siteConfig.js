@@ -10,8 +10,8 @@ export const siteConfig = {
   contact: {
     email: 'contact@anuaditechnologies.com',
     phone: '+91 (0) 0000 000000',
-    addressLine1: 'Registered Office Address',
-    addressLine2: 'Business District, City, PIN Code',
+    addressLine1: 'EC/106, Room No. 201, Evershine City Avenue',
+    addressLine2: 'Vasai, Thane, Maharashtra 401208',
     addressCountry: 'India',
     hours: 'Monday – Friday · Business Hours',
   },
