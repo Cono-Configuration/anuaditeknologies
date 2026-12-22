@@ -16,7 +16,7 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
 }
 
-function applySeoToTemplate(template, appHtml, seo, route) {
+function applySeoToTemplate(template, appHtml, seo, route, posterPreloadHref) {
   const safeTitle = escapeHtml(seo.title)
   const safeDesc = escapeHtml(seo.description)
   const safeCanonical = escapeHtml(seo.canonicalUrl)
@@ -58,9 +58,14 @@ function applySeoToTemplate(template, appHtml, seo, route) {
       `<meta name="twitter:description" content="${safeDesc}" />`
     )
 
-  // WebSite JSON-LD should appear on the home page only
+  // WebSite JSON-LD and hero locker poster preload should appear on the home page only
   if (route !== '/') {
     out = out.replace(/<script[^>]*?\bid="website-jsonld"[^>]*?>[\s\S]*?<\/script>\s*/, '')
+  } else if (posterPreloadHref) {
+    out = out.replace(
+      '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+      `<link rel="preload" as="image" type="image/webp" href="${escapeHtml(posterPreloadHref)}" fetchpriority="high" />\n    <link rel="preconnect" href="https://fonts.googleapis.com" />`
+    )
   }
 
   return out
@@ -78,13 +83,23 @@ async function runPrerender() {
     },
   })
 
+  const manifestPath = path.join(distDir, '.vite', 'manifest.json')
+  let posterPreloadHref = ''
+  if (fs.existsSync(manifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
+    const entry = manifest['src/assets/locker-poster.webp']
+    if (entry?.file) {
+      posterPreloadHref = `/${entry.file.replace(/^\/+/, '')}`
+    }
+  }
+
   const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8')
   const serverEntryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
   const { render, PRERENDER_ROUTES } = await import(serverEntryUrl)
 
   for (const route of PRERENDER_ROUTES) {
     const { html, seo } = render(route)
-    const fullHtml = applySeoToTemplate(template, html, seo, route)
+    const fullHtml = applySeoToTemplate(template, html, seo, route, posterPreloadHref)
     if (route === '/') {
       const rootHtml = path.join(distDir, 'index.html')
       fs.writeFileSync(rootHtml, fullHtml, 'utf-8')

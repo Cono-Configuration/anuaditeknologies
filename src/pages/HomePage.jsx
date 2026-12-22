@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,6 +8,7 @@ import { SeoHead } from '../components/SeoHead'
 import { BrandLogo } from '../components/BrandLogo'
 import { EnterpriseLogoStrip } from '../components/EnterpriseLogoStrip'
 import { projects } from '../data/projects'
+import lockerPosterUrl from '../assets/locker-poster.webp'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger)
@@ -18,13 +19,43 @@ const HeroLocker3D = lazy(() =>
   import('../components/HeroLocker3D').then((m) => ({ default: m.HeroLocker3D }))
 )
 
-function LockerFallbackImage() {
+class WebGLErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch() {
+    this.props.onError?.()
+  }
+
+  render() {
+    if (this.state.hasError) return null
+    return this.props.children
+  }
+}
+
+function LockerPoster({ fadingOut }) {
   return (
-    <div className="pointer-events-none absolute left-1/2 bottom-[92px] h-[62%] w-[min(84%,320px)] -translate-x-1/2 flex items-end justify-center pb-4 md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)] md:pb-6">
+    <div
+      data-locker-poster-wrap
+      className={`pointer-events-none absolute bottom-[148px] left-1/2 z-[12] h-[56%] w-[min(84%,320px)] -translate-x-1/2 [container-type:size] transition-opacity duration-200 delay-100 ease-out md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)] ${
+        fadingOut ? 'opacity-0' : 'opacity-100'
+      }`}
+    >
       <img
-        src="/images/locker.png"
+        data-locker-poster
+        src={lockerPosterUrl}
         alt="Anuadi digital locker"
-        className="block h-auto w-[66%] select-none object-contain"
+        width={750}
+        height={600}
+        decoding="sync"
+        fetchPriority="high"
+        className="pointer-events-none absolute bottom-[45%] left-1/2 h-auto max-w-none -translate-x-1/2 translate-y-1/2 select-none w-[calc(min(66cqw,68cqh*1.902/2.017)/0.66528)] md:bottom-[53%] md:w-[calc(min(66cqw,60cqh*1.902/2.017)/0.66528)]"
       />
     </div>
   )
@@ -78,10 +109,24 @@ export function HomePage() {
   const [isClient, setIsClient] = useState(false)
   const [webglUnavailable, setWebglUnavailable] = useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+  const [canvasReady, setCanvasReady] = useState(false)
+  const [posterHidden, setPosterHidden] = useState(false)
 
   const handleWebGLFail = useCallback(() => {
+    setCanvasReady(false)
+    setPosterHidden(false)
     setWebglUnavailable(true)
   }, [])
+
+  const handleFirstFrame = useCallback(() => {
+    setCanvasReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (!canvasReady) return
+    const timer = setTimeout(() => setPosterHidden(true), 320)
+    return () => clearTimeout(timer)
+  }, [canvasReady])
 
   useEffect(() => {
     setIsClient(true)
@@ -524,13 +569,31 @@ export function HomePage() {
               className="pointer-events-none absolute bottom-[148px] left-1/2 z-0 h-[56%] w-[min(84%,320px)] -translate-x-1/2 rounded-t-full bg-[#102A4C] md:bottom-0 md:h-[67%] md:w-[clamp(440px,36vw,520px)]"
             />
 
-            {/* 3D Locker canvas centered inside same wrapper (client-only; static image during SSR) */}
-            {isClient && isPinnedMode ? (
-              <Suspense fallback={<LockerFallbackImage />}>
-                <HeroLocker3D ref={lockerRef} archRef={heroArchRef} onWebGLFail={handleWebGLFail} />
-              </Suspense>
-            ) : (
-              <LockerFallbackImage />
+            {/* Front-facing poster in initial HTML -> stays visible until WebGL Frame 1 is rendered */}
+            {(!posterHidden || !isPinnedMode) && (
+              <LockerPoster fadingOut={isPinnedMode && canvasReady} />
+            )}
+
+            {/* 3D Locker canvas in separate lazy chunk — fades in only after first frame */}
+            {isClient && isPinnedMode && (
+              <div
+                data-locker-canvas-wrap
+                className={`pointer-events-none absolute inset-0 z-[15] transition-opacity duration-200 ease-out ${
+                  canvasReady ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <WebGLErrorBoundary onError={handleWebGLFail}>
+                  <Suspense fallback={null}>
+                    <HeroLocker3D
+                      ref={lockerRef}
+                      archRef={heroArchRef}
+                      posterUrl={lockerPosterUrl}
+                      onWebGLFail={handleWebGLFail}
+                      onFirstFrame={handleFirstFrame}
+                    />
+                  </Suspense>
+                </WebGLErrorBoundary>
+              </div>
             )}
           </div>
 
@@ -628,6 +691,8 @@ export function HomePage() {
                     src={item.image}
                     alt={item.alt}
                     loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -719,6 +784,8 @@ export function HomePage() {
               src="/images/cta-locker-closeup.jpg"
               alt="Close-up view of sleek matte white smart digital locker bank and touchscreen kiosk"
               loading="lazy"
+              decoding="async"
+              fetchPriority="low"
               className="h-full w-full object-cover object-center"
             />
           </div>

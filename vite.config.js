@@ -10,6 +10,10 @@ function prerenderCleanUrlsPreview() {
     configurePreviewServer(server) {
       server.middlewares.use((req, res, next) => {
         const rawUrl = (req.url || '/').split('?')[0]
+        if (rawUrl.startsWith('/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+          return next()
+        }
         if (rawUrl === '/' || path.extname(rawUrl)) return next()
         const clean = rawUrl.replace(/^\/+|\/+$/g, '')
         const distDir = path.resolve(process.cwd(), 'dist')
@@ -28,6 +32,20 @@ function prerenderCleanUrlsPreview() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), tailwindcss(), prerenderCleanUrlsPreview()],
-})
+  build: isSsrBuild
+    ? {}
+    : {
+        manifest: true,
+        rollupOptions: {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+                return 'three-vendor'
+              }
+            },
+          },
+        },
+      },
+}))
