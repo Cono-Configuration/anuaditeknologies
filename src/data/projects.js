@@ -16,7 +16,7 @@ export const projects = [
       'Multi-region corporate engagement spanning domestic operations in Bangalore and international locations across Malaysia and Indonesia.',
     featured: true,
     overview:
-      'Engagement overview placeholder: Insert verified summary of ANUADI TECHNOLOGIES LLP’s mandate and corporate objectives for JPMorgan Chase & Co. across Bangalore, Malaysia, and Indonesia.',
+      'Engagement overview placeholder: Insert verified summary of ANUADI TEKNOLOGIES LLP’s mandate and corporate objectives for JPMorgan Chase & Co. across Bangalore, Malaysia, and Indonesia.',
     background:
       'Project background placeholder: Outline the organisational context, regional footprint, and operational drivers relevant to this engagement once authorised for publication.',
     scopeOfEngagement: [
@@ -68,7 +68,7 @@ export const projects = [
       'Enterprise engagement anchored in Hyderabad, reflecting regional presence within one of India’s premier technology corridors.',
     featured: true,
     overview:
-      'Engagement overview placeholder: Insert verified summary of ANUADI TECHNOLOGIES LLP’s engagement with NVIDIA in Hyderabad.',
+      'Engagement overview placeholder: Insert verified summary of ANUADI TEKNOLOGIES LLP’s engagement with NVIDIA in Hyderabad.',
     background:
       'Project background placeholder: Describe the confirmed business context and site requirements for the Hyderabad engagement once approved for release.',
     scopeOfEngagement: [
@@ -120,7 +120,7 @@ export const projects = [
       'Corporate engagement located in Chennai, supporting enterprise presence within South India’s established commercial hub.',
     featured: false,
     overview:
-      'Engagement overview placeholder: Insert verified summary of ANUADI TECHNOLOGIES LLP’s engagement with American Express in Chennai.',
+      'Engagement overview placeholder: Insert verified summary of ANUADI TEKNOLOGIES LLP’s engagement with American Express in Chennai.',
     background:
       'Project background placeholder: Provide authorised context regarding the corporate initiative and location specifics in Chennai.',
     scopeOfEngagement: [
@@ -172,7 +172,7 @@ export const projects = [
       'Enterprise engagement in Mumbai, situated at the heart of India’s commercial and financial capital.',
     featured: false,
     overview:
-      'Engagement overview placeholder: Insert verified summary of ANUADI TECHNOLOGIES LLP’s engagement with Capital in Mumbai.',
+      'Engagement overview placeholder: Insert verified summary of ANUADI TEKNOLOGIES LLP’s engagement with Capital in Mumbai.',
     background:
       'Project background placeholder: Outline the approved corporate context and business requirements associated with the Mumbai engagement.',
     scopeOfEngagement: [
@@ -224,7 +224,7 @@ export const projects = [
       'Active, ongoing corporate engagement in Pune within a key western India technology and enterprise corridor.',
     featured: true,
     overview:
-      'Engagement overview placeholder: Insert verified summary of ANUADI TECHNOLOGIES LLP’s ongoing engagement with Cisco in Pune.',
+      'Engagement overview placeholder: Insert verified summary of ANUADI TEKNOLOGIES LLP’s ongoing engagement with Cisco in Pune.',
     background:
       'Project background placeholder: Outline the approved organisational context and objectives for this active Pune engagement.',
     scopeOfEngagement: [

@@ -27,7 +27,7 @@ export function Navbar() {
         {/* Official Uploaded ANUADI Logo */}
         <Link
           to="/"
-          aria-label="ANUADI TECHNOLOGIES LLP Home"
+          aria-label="ANUADI TEKNOLOGIES LLP Home"
           className="inline-flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0056A6]"
         >
           <BrandLogo className="h-11 sm:h-[54px] w-auto" />

@@ -11,7 +11,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-4">
-            <Link to="/" aria-label="ANUADI TECHNOLOGIES LLP Home" className="inline-block">
+            <Link to="/" aria-label="ANUADI TEKNOLOGIES LLP Home" className="inline-block">
               <BrandLogo className="h-12 w-auto" />
             </Link>
             <p className="mt-4 text-[0.8125rem] font-semibold tracking-[0.06em] uppercase text-[#112233]">

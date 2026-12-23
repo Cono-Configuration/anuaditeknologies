@@ -12,7 +12,7 @@ export const services = [
     shortDescription:
       'Planning and configuring modular digital locker layouts tailored to modern workplace environments.',
     detailDescription:
-      'Editable description: Replace with verified technical planning capabilities, sizing approaches, and workplace integration specifications confirmed by ANUADI TECHNOLOGIES LLP.',
+      'Editable description: Replace with verified technical planning capabilities, sizing approaches, and workplace integration specifications confirmed by ANUADI TEKNOLOGIES LLP.',
     scopeNotes: [
       'Editable scope item — confirm hardware specifications and compartment configurations.',
       'Editable scope item — confirm architectural and interior integration approach.',

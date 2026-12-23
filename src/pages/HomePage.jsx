@@ -469,7 +469,7 @@ export function HomePage() {
                   <span className="text-[#D4A42B]">.</span>
                 </h2>
                 <p data-sec2-head className="mt-4 text-[0.98rem] leading-[1.68] text-[#3E5163]">
-                  <strong>ANUADI TECHNOLOGIES LLP</strong> deploys and manages card-access digital
+                  <strong>ANUADI TEKNOLOGIES LLP</strong> deploys and manages card-access digital
                   lockers for companies across India and Southeast Asia, partnering with workplace
                   and facility teams for seamless daily operations.
                 </p>
@@ -507,7 +507,7 @@ export function HomePage() {
                     </div>
                     <div className="mt-5 pt-4 border-t border-[#DCE5EE] flex-1">
                       <p className="font-display text-[0.72rem] font-bold tracking-[0.1em] uppercase text-[#0056A6]">
-                        ANUADI TECHNOLOGIES LLP
+                        ANUADI TEKNOLOGIES LLP
                       </p>
                       <h3 className="mt-2 font-display text-[1.1rem] font-bold leading-snug text-[#112233]">
                         Business and Implementation Partner
@@ -825,7 +825,7 @@ export function HomePage() {
                   Workplace Infrastructure<span className="text-[#D4A42B]">.</span>
                 </h2>
                 <p className="mt-3 text-[0.95rem] leading-relaxed text-white/90">
-                  Connect with ANUADI TECHNOLOGIES LLP to discuss smart digital locker solutions
+                  Connect with ANUADI TEKNOLOGIES LLP to discuss smart digital locker solutions
                   for your enterprise workplace.
                 </p>
               </div>

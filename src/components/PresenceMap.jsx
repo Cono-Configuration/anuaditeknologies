@@ -1,7 +1,7 @@
 import { siteConfig } from '../data/siteConfig'
 
 /**
- * Clean, map-free two-column layout presenting ANUADI TECHNOLOGIES LLP's
+ * Clean, map-free two-column layout presenting ANUADI TEKNOLOGIES LLP's
  * domestic and international presence.
  */
 export function PresenceMap() {

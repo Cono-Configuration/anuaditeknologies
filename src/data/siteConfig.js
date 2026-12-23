@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: 'ANUADI TECHNOLOGIES LLP',
+  name: 'ANUADI TEKNOLOGIES LLP',
   shortName: 'ANUADI',
   logoSrc: '/images/anuadi-logo.jpg',
   logoAlt: 'ANUADI solution partner logo',
